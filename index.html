@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac 維修檢測</title>
+<style>
+  :root { --teal:#0e8a8c; --ink:#172033; --muted:#667085; --line:#e3e8ef; --bg:#f4f7f9; --card:#fff; --ok:#12805c; --bad:#c93a2b; --warn:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header.top { background:var(--ink); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:20; }
+  header.top h1 { font-size:18px; margin:0; flex:1; }
+  header.top small { color:#aab4c5; }
+  main section.card { display:none; }
+  main section.card.cur { display:block; }
+  header.top { flex-wrap:wrap; }
+  .info { display:flex; gap:8px; flex-wrap:wrap; }
+  .info .ic { background:#26324d; border:1px solid #3a4660; border-radius:10px; padding:3px 12px; font-size:13px; line-height:1.25; text-align:left; color:#fff; font-family:inherit; cursor:default; }
+  .info .ic small { display:block; color:#9fb0c8; font-size:11px; }
+  .info .ic b { font-size:14px; font-weight:700; }
+  .info button.ic { cursor:pointer; }
+  .ovw .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px; }
+  .tile { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:112px; padding:14px 16px; border-radius:14px; border:2px solid var(--line); background:#fff; text-align:left; font-size:15px; }
+  .tile:hover { background:#f6fafa; border-color:#b9dcdc; }
+  .tile .tn { width:26px; height:26px; border-radius:50%; background:#eef1f5; color:#667085; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+  .tile .tt { font-weight:700; font-size:16px; }
+  .tile .ts { font-size:13px; color:var(--muted); margin-top:auto; }
+  .tile.ok { border-color:var(--ok); background:#f1fbf6; } .tile.ok .tn { background:var(--ok); color:#fff; } .tile.ok .ts { color:var(--ok); font-weight:700; }
+  .tile.bad { border-color:var(--bad); background:#fff4f2; } .tile.bad .tn { background:var(--bad); color:#fff; } .tile.bad .ts { color:var(--bad); font-weight:700; }
+  .tile.part { border-color:#e7b24a; background:#fffaf0; } .tile.part .tn { background:#e7b24a; color:#fff; } .tile.part .ts { color:var(--warn); font-weight:700; }
+  .ovw .endbtn { width:100%; margin-top:12px; padding:12px; font-size:15px; }
+  .defects { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 2px; }
+  .defects label { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #cfd6e0; border-radius:999px; font-size:14px; cursor:pointer; background:#fff; }
+  .defects label.on { border-color:var(--bad); background:#fff4f2; color:var(--bad); font-weight:700; }
+  .defects label.on.okc { border-color:var(--ok); background:#f1fbf6; color:var(--ok); }
+  canvas.draw { width:100%; height:130px; border:2px dashed #98a2b3; border-radius:12px; background:#fafbfc; touch-action:none; cursor:crosshair; display:block; margin-top:10px; }
+  canvas.spec { width:100%; height:70px; background:#0f1a2b; border-radius:8px; display:block; margin-top:6px; }
+  .faces { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; margin-top:8px; }
+  .face { position:relative; border:1px solid var(--line); border-radius:10px; background:#fff; overflow:hidden; }
+  .face canvas { display:block; width:100%; height:auto; }
+  .face canvas.ov { position:absolute; left:0; top:0; touch-action:none; cursor:crosshair; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  .tools button.sel { background:var(--teal); color:#fff; border-color:var(--teal); }
+  .tools .pr { width:14px; height:14px; border-radius:50%; display:inline-block; vertical-align:-2px; margin-right:4px; }
+  .box { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#fafcfc; }
+  .box h3 { margin:0 0 6px; font-size:14px; color:var(--teal); }
+  .box .kbmsg { margin-top:4px; }
+  input[type=range] { vertical-align:middle; }
+  #report .marks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #report .marks figure { margin:0; border:1px solid #cfd6e0; } #report .marks img { width:100%; display:block; } #report .marks figcaption { font-size:12px; padding:2px 6px; background:#f4f7f9; }
+  @media (max-width:640px) { .ovw .tiles { grid-template-columns:repeat(2,1fr); } }
+  main { max-width:980px; margin:0 auto; padding:16px 14px 110px; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  section.card > h2 { margin:0 0 4px; font-size:17px; display:flex; align-items:center; gap:8px; }
+  section.card > h2 .n { background:var(--teal); color:#fff; width:24px; height:24px; border-radius:50%; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+  .hint { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  label.f { display:block; font-size:13px; color:var(--muted); }
+  label.f input, label.f textarea, label.f select { display:block; width:100%; margin-top:3px; font:inherit; font-size:15px; color:var(--ink); padding:8px 10px; border:1px solid #cfd6e0; border-radius:8px; background:#fff; }
+  textarea { resize:vertical; min-height:60px; }
+  button { font:inherit; cursor:pointer; border:1px solid #cfd6e0; background:#fff; color:var(--ink); border-radius:8px; padding:8px 14px; font-size:14px; }
+  button:hover { background:#f1f5f8; }
+  button.primary { background:var(--teal); color:#fff; border-color:var(--teal); font-weight:700; }
+  button.primary:hover { filter:brightness(1.07); }
+  button.danger { color:var(--bad); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  /* 狀態按鈕 */
+  .st { display:inline-flex; border:1px solid #cfd6e0; border-radius:8px; overflow:hidden; }
+  .st button { border:0; border-radius:0; padding:6px 12px; background:#fff; font-size:13px; }
+  .st button + button { border-left:1px solid #cfd6e0; }
+  .st button.on-ok { background:var(--ok); color:#fff; }
+  .st button.on-bad { background:var(--bad); color:#fff; }
+  .st button.on-na { background:#98a2b3; color:#fff; }
+  .res { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); }
+  .res input.note { flex:1; min-width:180px; font:inherit; font-size:14px; padding:6px 10px; border:1px solid #cfd6e0; border-radius:8px; }
+  /* 清單 */
+  .item { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:0; }
+  .item .nm { flex:1 1 180px; font-weight:600; font-size:14px; }
+  .item .nm small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .item input.note { flex:1 1 160px; font:inherit; font-size:14px; padding:6px 10px; border:1px solid #cfd6e0; border-radius:8px; }
+  h3.grp { font-size:14px; color:var(--teal); margin:14px 0 2px; }
+  /* 鍵盤 */
+  .kb { background:#e9edf2; padding:10px; border-radius:12px; user-select:none; }
+  .kb .kr { display:flex; gap:5px; margin-bottom:5px; }
+  .kb .k { flex:1 1 0; min-width:0; height:42px; border-radius:7px; background:#fff; border:1px solid #c9d1dc; box-shadow:0 2px 0 #b8c1ce; font-size:12px; display:flex; align-items:center; justify-content:center; text-align:center; cursor:pointer; color:#344054; }
+  .kb .k.fk { height:30px; font-size:11px; }
+  .kb .k.hit { background:#2ec4a0; color:#fff; border-color:#1da385; box-shadow:0 2px 0 #1a8a70; }
+  .kb .k.skip { background:#d0d5dd; color:#98a2b3; text-decoration:line-through; }
+  .kb .k.now { outline:3px solid #ffb020; }
+  .kb.live { box-shadow:0 0 0 3px var(--teal); }
+  .kbmsg { font-size:13px; margin-top:6px; color:var(--muted); }
+  /* 觸控板 */
+  .pad { height:150px; border:2px dashed #98a2b3; border-radius:12px; display:flex; align-items:center; justify-content:center; color:var(--muted); background:#fafbfc; user-select:none; touch-action:none; text-align:center; padding:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { padding:3px 10px; border-radius:999px; background:#eef1f5; color:#667085; font-size:13px; }
+  .chip.done { background:#d3f3e6; color:var(--ok); font-weight:700; }
+  .meter { height:16px; background:#eef1f5; border-radius:8px; overflow:hidden; margin:8px 0; }
+  .meter i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2ec4a0,#ffb020,#e5484d); }
+  video { width:100%; max-width:420px; border-radius:10px; background:#000; display:none; }
+  /* 螢幕全螢幕測試 */
+  #scr { position:fixed; inset:0; z-index:100; display:none; align-items:flex-end; justify-content:center; cursor:pointer; }
+  #scr span { margin-bottom:18px; padding:6px 14px; border-radius:999px; background:rgba(128,128,128,.55); color:#fff; font-size:14px; }
+  /* 底部列 */
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:10px; align-items:center; z-index:30; }
+  .bar .prog { flex:1; text-align:center; font-size:14px; }
+  .bar .pb { height:6px; background:#eef1f5; border-radius:3px; margin-top:4px; overflow:hidden; }
+  .bar .pb i { display:block; height:100%; width:0; background:var(--teal); }
+  /* 報告 */
+  #report { display:none; background:#fff; max-width:900px; margin:0 auto; padding:24px 28px; color:#111; }
+  #report h1 { font-size:22px; margin:0; }
+  #report .meta { color:#555; font-size:13px; margin-bottom:12px; }
+  #report h2 { font-size:15px; background:#eef6f6; border-left:4px solid var(--teal); padding:4px 10px; margin:16px 0 6px; }
+  #report table { width:100%; border-collapse:collapse; font-size:13px; }
+  #report table.t { table-layout: fixed; }
+  #report th, #report td { border:1px solid #cfd6e0; padding:5px 8px; text-align:left; vertical-align:top; }
+  #report th { background:#f4f7f9; width:22%; font-weight:600; }
+  #report td.s { width:64px; text-align:center; font-weight:700; white-space:nowrap; }
+  #report .s-ok { color:var(--ok); } #report .s-bad { color:var(--bad); } #report .s-un { color:#98a2b3; font-weight:400; }
+  #report .sign { display:flex; gap:40px; margin-top:34px; font-size:13px; }
+  #report .sign div { flex:1; border-top:1px solid #333; padding-top:4px; }
+  #report .foot { margin-top:14px; font-size:11px; color:#777; }
+  .rbar { max-width:900px; margin:12px auto; display:none; gap:10px; padding:0 4px; }
+  body.preview main, body.preview .bar, body.preview header.top { display:none; }
+  body.preview #report { display:block; margin-top:6px; box-shadow:0 0 0 1px var(--line); }
+  body.preview .rbar { display:flex; }
+  body.preview { background:#e9edf2; }
+  @media print {
+    body, body.preview { background:#fff; }
+    main, .bar, header.top, .rbar, #scr { display:none !important; }
+    #report { display:block !important; box-shadow:none !important; padding:0; max-width:none; }
+    @page { size:A4; margin:14mm; }
+    #report h2, #report tr { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><h1>Mac 維修檢測 <small id="brandLbl"></small></h1>
+  <div class="info">
+    <button class="ic" id="icModel" type="button" title="瀏覽器讀不到完整機型，點一下可手動輸入"><small>型號</small><b id="vModel">—</b></button>
+    <div class="ic"><small>電池電量</small><b id="vBat">—</b></div>
+    <div class="ic"><small>更新率</small><b id="vHz">測量中…</b></div>
+    <div class="ic"><small>網路／Wi-Fi</small><b id="vNet">—</b></div>
+  </div>
+</header>
+
+<main>
+  <section class="card ovw" id="overview"><h2><span class="n">☰</span>檢測總覽</h2><p class="hint">共九個區塊，點任一塊就進入檢測，也可以按「開始檢測」依序進行。顏色代表進度：綠＝完成、紅＝有異常、黃＝進行中。</p><div class="tiles" id="tiles"></div><button class="primary endbtn" id="endBtn" type="button">完成與報告 →</button></section>
+  <div id="manualSteps"></div>
+
+  <section class="card">
+    <h2><span class="n">2</span>鍵盤測試</h2>
+    <p class="hint">按「開始」後，逐顆按下實體按鍵，按到的會亮綠色。沒有的鍵（例如該機型沒有）可以用滑鼠點一下標成略過。Fn、電源鍵、Touch ID 與音量亮度等功能鍵網頁偵測不到，請另外用清單確認。</p>
+    <div class="row"><button class="primary" id="kbToggle">開始測試</button><button id="kbReset">重設</button></div>
+    <div class="kb" id="kb"></div>
+    <div class="kbmsg" id="kbMsg"></div>
+    <div class="box"><h3>防鬼鍵測試</h3><div class="kbmsg" style="margin:0">測試中請同時按住多顆鍵（例如 Shift＋Command＋Option＋空白＋方向鍵），確認同時按下的鍵都能被偵測到。</div>
+      <div id="ghost" class="kbmsg" style="color:var(--ink);font-weight:700">當前按壓：—　｜　同時最多：0 鍵</div></div>
+    <div class="res" data-test="keyboard"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>螢幕壞點與色彩</h2>
+    <p class="hint">會全螢幕依序顯示黑、白、紅、綠、藍、灰、灰階漸層與色條（Color Bar）。點一下或按空白鍵／→ 換下一色，按 Esc 離開。請在各顏色下找亮點、暗點、色偏、漏光、壓傷痕；色條用來看各色是否完整、有無偏色或條紋。</p>
+    <div class="row"><button class="primary" id="scrStart">開始全螢幕測試</button></div>
+    <div class="kbmsg" style="margin-top:8px">測試後勾選看到的狀況（勾選缺陷會自動標成「異常」）：</div>
+    <div class="defects" id="scrDefects"></div>
+    <div class="res" data-test="screen"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>觸控板／滑鼠</h2>
+    <p class="hint">在下方框內操作：左鍵（點按）、右鍵（雙指點按）、連點兩下、雙指捲動（上下左右）、雙指捏合。完成的項目會亮綠色。</p>
+    <div class="pad" id="pad">在這裡操作觸控板</div>
+    <div class="chips" id="padChips"></div>
+    <div class="kbmsg" id="padInfo" style="margin-top:6px">中鍵（外接滑鼠用）、觸控點數會顯示在這裡。</div>
+    <div class="row" style="margin-top:8px"><b style="font-size:14px">手繪順暢度測試</b><span class="hint" style="margin:0">用單指在下方框內畫圓或曲線，看軌跡是否順、有無斷線或跳點</span><button id="padClear">清除軌跡</button></div>
+    <canvas class="draw" id="padDraw" width="900" height="260"></canvas>
+    <div class="res" data-test="trackpad"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span>喇叭</h2>
+    <p class="hint">請先把音量調到適中。分別播放左、右聲道與雙聲道，確認有聲音、無破音雜音、左右沒有反。</p>
+    <div class="row"><button id="spL">左聲道</button><button id="spR">右聲道</button><button id="spB">雙聲道</button><button id="spSweep">掃頻（低→高）</button><button id="spStop" class="danger">停止</button></div>
+    <div class="row"><span style="font-size:14px">測試音量</span><input type="range" id="spVol" min="5" max="100" value="50"><span id="spVolV" style="font-size:14px">50%</span></div>
+    <div class="res" data-test="speaker"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">6</span>麥克風</h2>
+    <p class="hint">按「開始」後允許麥克風，對著機身說話或輕拍，音量條會跳動。也可以錄 5 秒再播放，聽收音是否清楚。</p>
+    <div class="row"><button class="primary" id="micStart">開始</button><button id="micRec">錄 5 秒並播放</button><button id="micStop" class="danger">停止</button><label style="font-size:14px"><input type="checkbox" id="micMon"> 即時監聽（請戴耳機，避免嘯叫）</label></div>
+    <div class="meter"><i id="micBar"></i></div>
+    <canvas class="spec" id="micSpec" width="900" height="140"></canvas>
+    <div class="kbmsg" id="micMsg"></div>
+    <audio id="micAudio" controls style="display:none;margin-top:6px"></audio>
+    <div class="res" data-test="mic"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">7</span>鏡頭</h2>
+    <p class="hint">按「開啟」後允許使用鏡頭，確認畫面清楚、無黑點污漬、對焦與亮度正常。畫面只在這台電腦上顯示，不會上傳或存入報告。</p>
+    <div class="row"><button class="primary" id="camStart">開啟鏡頭</button><button id="camMirror">水平鏡像</button><button id="camShot">拍照檢查</button><button id="camStop" class="danger">關閉</button></div>
+    <video id="camVid" autoplay playsinline muted></video>
+    <div class="kbmsg" id="camMsg"></div><div class="kbmsg" id="camFps"></div>
+    <canvas id="camSnap" style="display:none;max-width:420px;width:100%;border-radius:10px;margin-top:8px"></canvas>
+    <div class="res" data-test="camera"></div>
+  </section>
+
+  <section class="card" id="stepEnd">
+    <h2><span class="n">·</span>完成與報告</h2>
+    <p class="hint">以下兩格選填，也可以直接產生報告。報告會自動附上這次檢測的所有結果與異常項目彙整。</p>
+    <div class="grid2">
+      <label class="f">機型（選填）<input id="i_model" placeholder="例：MacBook Air 13&quot; M2 2022"></label>
+      <label class="f">序號（選填）<input id="i_serial"></label>
+    </div>
+    <label class="f" style="margin-top:10px">補充說明（選填）<textarea id="i_sum"></textarea></label>
+    <div class="row" style="margin-top:14px"><button class="primary" id="btnPreview2">預覽報告／存成 PDF</button></div>
+    <div id="endSum" class="kbmsg"></div>
+  </section>
+</main>
+
+<div id="scr"><span id="scrHint"></span></div>
+
+<div class="bar">
+  <button id="btnHome">☰ 總覽</button>
+  <button id="btnPrev">← 上一步</button>
+  <div class="prog"><span id="progTxt"></span><div class="pb"><i id="progBar"></i></div></div>
+  <button id="btnReset" class="danger">重新開始</button>
+  <button id="btnNext" class="primary">下一步 →</button>
+</div>
+
+<div class="rbar"><button id="rbBack">← 返回修改</button><button class="primary" id="rbPrint">列印／另存為 PDF</button><span style="color:#667085;font-size:13px;align-self:center">在列印視窗的「目的地」選「儲存為 PDF」</span></div>
+<div id="report"></div>
+
+<script>
+(function () {
+  'use strict';
+  var BRAND = 'Q哥自由門市';           // 報告抬頭，要改店名就改這裡
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function esc(s) { return String(s == null ? '' : s); }
+
+  $('brandLbl').textContent = '· ' + BRAND;
+
+  /* ---------- 狀態 ---------- */
+  var ST = {};            // id -> { s: 'ok'|'bad'|'na'|'' , note: '' }
+  var TESTS = [
+    { id: 'keyboard', name: '鍵盤' }, { id: 'screen', name: '螢幕壞點／色彩' }, { id: 'trackpad', name: '觸控板' },
+    { id: 'speaker', name: '喇叭' }, { id: 'mic', name: '麥克風' }, { id: 'camera', name: '鏡頭' }
+  ];
+  var MANUAL = [
+    { g: '外觀', req: true, items: [
+      ['faceA', 'A 面（上蓋／螢幕背面）', '闔上時最上面的那面，通常有蘋果 Logo：凹痕、刮傷、變形、掉漆'],
+      ['logoLight', '└ 確認 Logo 燈', 'A 面蘋果 Logo 會發光的機型：確認亮燈正常、無閃爍或不亮；沒有發光 Logo 的機型請選「略過」', 'sub'],
+      ['faceB', 'B 面（螢幕面）', '打開後看到螢幕的那面，含螢幕與邊框：刮傷、裂痕、壓傷、鍍膜脫落'],
+      ['faceC', 'C 面（鍵盤面）', '鍵盤、觸控板與手托：鍵帽磨亮或缺少、觸控板與手托刮傷變形'],
+      ['faceD', 'D 面（底殼／底部）', '放在桌上朝下的那面：螺絲與腳墊是否齊全或受損、底殼變形、曾拆修痕跡'] ] },
+    { g: '連接埠與無線', items: [
+      ['usbc', 'USB-C／Thunderbolt 埠', '逐一插拔、接觸是否鬆動'],
+      ['charge', '充電（MagSafe／USB-C）', '能否充電、充電頭與線材是否正常'],
+      ['audioJack', '耳機孔', ''],
+      ['otherPort', '其他埠（HDMI／SD 讀卡機，依機型）', ''],
+      ['wifi', 'Wi-Fi', '能連線、訊號正常'],
+      ['bt', '藍牙', '能搜尋並配對裝置'],
+      ['touchid', 'Touch ID／電源鍵', ''] ] },
+    { g: '系統與電池', items: [
+      ['boot', '開機與進入桌面', '開機時間、有無異常聲響或畫面'],
+      ['batCycle', '電池循環次數', '填數字，例：312 次'],
+      ['batCap', '電池最大容量', '填數字，例：86%'],
+      ['fan', '風扇與散熱', '有無異音、過熱'],
+      ['siri', 'Siri', '能喚醒並回應（麥克風收音正常）'],
+      ['autoBright', '自動調整亮度', '系統設定開啟後，遮住／照亮環境光感測器，螢幕亮度會跟著變'],
+      ['liquid', '進液跡象', '主機板、連接器有無腐蝕或進液指示變色'],
+      ['lock', '帳號與鎖定', '已登出 iCloud／關閉尋找、無韌體鎖或 MDM'],
+      ['disk', '儲存空間與 SSD 健康', '磁碟工具／系統報告查看'] ] }
+  ];
+  TESTS.forEach(function (t) { ST[t.id] = { s: '', note: '' }; });
+  MANUAL.forEach(function (g) { g.items.forEach(function (i) { ST[i[0]] = { s: '', note: '' }; }); });
+
+  function statusWidget(id, container, noSkip) {
+    var wrap = el('span', 'st'), btns = {};
+    [['ok', '正常'], ['bad', '異常'], ['na', '略過']].forEach(function (p) {
+      if (noSkip && p[0] === 'na') return;
+      var b = el('button', '', p[1]); b.type = 'button';
+      b.addEventListener('click', function () { ST[id].s = (ST[id].s === p[0] ? '' : p[0]); paint(); if (REQ[id] && REQ[id].sync) REQ[id].sync(); updateProg(); });
+      btns[p[0]] = b; wrap.appendChild(b);
+    });
+    function paint() { Object.keys(btns).forEach(function (k) { btns[k].className = ST[id].s === k ? 'on-' + k : ''; }); }
+    paint(); container.appendChild(wrap);
+    return paint;
+  }
+  var painters = {}, REQ = {};
+  document.querySelectorAll('.res').forEach(function (box) {
+    var id = box.getAttribute('data-test');
+    painters[id] = statusWidget(id, box);
+    var n = el('input', 'note'); n.placeholder = '備註（異常請寫明狀況）'; n.addEventListener('input', function () { ST[id].note = n.value; });
+    box.appendChild(n);
+  });
+  var msteps = $('manualSteps');
+  MANUAL.forEach(function (g) {
+    var mbox = el('section', 'card'), mh = el('h2'); mh.appendChild(el('span', 'n', '·')); mh.appendChild(document.createTextNode(g.g)); mbox.appendChild(mh);
+    if (g.g === '系統與電池') {
+      mbox.appendChild(el('p', 'hint', '電池循環次數與最大容量，請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，把數字填在備註欄。'));
+      var bmm = el('div', 'kbmsg'); bmm.id = 'batMsg'; mbox.appendChild(bmm);
+    } else mbox.appendChild(el('p', 'hint', g.req ? '四面都必須檢查，不能略過。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常／略過」，異常請在備註寫明狀況。'));
+    msteps.appendChild(mbox);
+    g.items.forEach(function (it) {
+      var row = el('div', 'item'), nm = el('div', 'nm', it[1]);
+      if (it[2]) nm.appendChild(el('small', '', it[2]));
+      row.appendChild(nm); painters[it[0]] = statusWidget(it[0], row, g.req && it[3] !== 'sub');
+      if (it[3] === 'sub') { row.style.paddingLeft = '18px'; row.style.background = '#fafcfc'; }
+      var n = el('input', 'note'); n.placeholder = '備註／數值'; n.addEventListener('input', function () { ST[it[0]].note = n.value; if (REQ[it[0]]) REQ[it[0]].sync(); });
+      if (g.req && it[3] !== 'sub') {
+        REQ[it[0]] = { sync: function () {
+          var bad = ST[it[0]].s === 'bad';
+          n.placeholder = bad ? '必填：請填寫異常情況' : '備註';
+          n.style.borderColor = bad && !ST[it[0]].note.trim() ? '#c93a2b' : '';
+        } };
+        REQ[it[0]].sync();
+      }
+      row.appendChild(n); mbox.appendChild(row);
+    });
+  });
+  var TOTAL = Object.keys(ST).length;
+  var STEPS = [], STEP_IDS = [], CURI = 0;
+  var TILES = [];
+  function updateProg() {
+    var done = Object.keys(ST).filter(function (k) { return ST[k].s; }).length;
+    if (!STEPS.length) return;
+    $('progTxt').textContent = (CURI >= 0 ? '步驟 ' + (CURI + 1) + '／' + STEPS.length + '　' : '') + '已完成 ' + done + '／' + TOTAL + ' 項';
+    $('progBar').style.width = Math.round(done / TOTAL * 100) + '%';
+    TILES.forEach(function (t, i) {
+      var ids = STEP_IDS[i] || [], st = ids.map(function (k) { return ST[k].s; });
+      var n = st.filter(function (x) { return x; }).length, bad = st.filter(function (x) { return x === 'bad'; }).length;
+      t.node.className = 'tile ' + (bad ? 'bad' : (n === ids.length && ids.length ? 'ok' : (n ? 'part' : '')));
+      t.st.textContent = bad ? '異常 ' + bad + ' 項（' + n + '／' + ids.length + '）' : (n === ids.length ? '✔ 完成' : (n ? '進行中 ' + n + '／' + ids.length : '尚未檢測'));
+    });
+  }
+
+  /* ---------- 環境資訊 ---------- */
+  var ENV = {};
+  (function () {
+    ENV.ua = navigator.userAgent;
+    ENV.platform = navigator.platform || '';
+    ENV.screen = screen.width + '×' + screen.height + '（縮放 ' + (window.devicePixelRatio || 1) + 'x）';
+    ENV.cores = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' 核心' : '無法取得';
+    ENV.mem = navigator.deviceMemory ? '約 ' + navigator.deviceMemory + ' GB（瀏覽器回報，上限 8）' : '無法取得';
+    ENV.gpu = '無法取得';
+    try {
+      var c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) ENV.gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+    } catch (e) {}
+    var b = /Edg\//.test(ENV.ua) ? 'Edge' : /Chrome\//.test(ENV.ua) ? 'Chrome' : /Safari\//.test(ENV.ua) ? 'Safari' : /Firefox\//.test(ENV.ua) ? 'Firefox' : '其他';
+    ENV.browser = b;
+    modelChip();
+    var bm = $('batMsg');
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function (bt) {
+        function show() { ENV.battery = Math.round(bt.level * 100) + '%・' + (bt.charging ? '充電中' : '未充電'); if (bm) bm.textContent = '目前電量：' + ENV.battery + '（由瀏覽器讀取）'; $('vBat').textContent = ENV.battery; }
+        show(); bt.addEventListener('levelchange', show); bt.addEventListener('chargingchange', show);
+      });
+    } else { if (bm) bm.textContent = '這個瀏覽器（例如 Safari）讀不到電池資訊，請在系統報告查看後填入下方備註。'; $('vBat').textContent = '瀏覽器讀不到'; }
+  })();
+
+  /* ---------- 頂端資訊：型號／更新率 ---------- */
+  function modelChip() {
+    var typed = ($('i_model') && $('i_model').value || '').trim(), g = ENV.gpu || '', m = g.match(/Apple (M\d\w*(?: \w+)?)/), txt;
+    if (typed) txt = typed;
+    else if (m) txt = 'Apple ' + m[1] + ' 晶片';
+    else if (/Apple/.test(g)) txt = 'Apple 晶片（點此輸入機型）';
+    else if (/Intel/i.test(g)) txt = 'Intel 處理器（點此輸入機型）';
+    else txt = '點此輸入機型';
+    ENV.model = typed; $('vModel').textContent = txt;
+  }
+  $('icModel').addEventListener('click', function () {
+    var v = prompt('請輸入機型（例：MacBook Air 13" M2 2022）', $('i_model').value || '');
+    if (v !== null) { $('i_model').value = v; modelChip(); }
+  });
+  $('i_model').addEventListener('input', modelChip);
+  var HZ_STD = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
+  function measureHz() {
+    if (document.hidden) { setTimeout(measureHz, 3000); return; }
+    var ts = [];
+    function tick(t) {
+      ts.push(t);
+      if (ts.length < 50) { requestAnimationFrame(tick); return; }
+      var d = []; for (var i = 1; i < ts.length; i++) d.push(ts[i] - ts[i - 1]);
+      d.sort(function (a, b) { return a - b; });
+      var hz = 1000 / d[Math.floor(d.length / 2)], best = hz, diff = 1e9;
+      HZ_STD.forEach(function (c) { if (Math.abs(c - hz) < diff) { diff = Math.abs(c - hz); best = c; } });
+      var shown = diff / best < 0.06 ? best : Math.round(hz);
+      ENV.hz = shown + ' Hz'; $('vHz').textContent = ENV.hz;
+      setTimeout(measureHz, 4000);
+    }
+    requestAnimationFrame(tick);
+  }
+  measureHz();
+
+  /* ---------- 鍵盤 ---------- */
+  var ROWS = [
+    [['Escape','esc',1.3],['F1','F1'],['F2','F2'],['F3','F3'],['F4','F4'],['F5','F5'],['F6','F6'],['F7','F7'],['F8','F8'],['F9','F9'],['F10','F10'],['F11','F11'],['F12','F12']],
+    [['Backquote','`'],['Digit1','1'],['Digit2','2'],['Digit3','3'],['Digit4','4'],['Digit5','5'],['Digit6','6'],['Digit7','7'],['Digit8','8'],['Digit9','9'],['Digit0','0'],['Minus','-'],['Equal','='],['Backspace','delete',1.7]],
+    [['Tab','tab',1.6],['KeyQ','Q'],['KeyW','W'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','['],['BracketRight',']'],['Backslash','\\',1.4]],
+    [['CapsLock','caps',1.9],['KeyA','A'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon',';'],['Quote',"'"],['Enter','return',2.1]],
+    [['ShiftLeft','shift',2.4],['KeyZ','Z'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM','M'],['Comma',','],['Period','.'],['Slash','/'],['ShiftRight','shift',2.4]],
+    [['ControlLeft','control',1.3],['AltLeft','option',1.3],['MetaLeft','command',1.5],['Space','space',6],['MetaRight','command',1.5],['AltRight','option',1.3],['ArrowLeft','←'],['ArrowUp','↑'],['ArrowDown','↓'],['ArrowRight','→']]
+  ];
+  var KEYS = {}, kbLive = false, kb = $('kb');
+  ROWS.forEach(function (r, ri) {
+    var row = el('div', 'kr');
+    r.forEach(function (k) {
+      var d = el('div', 'k' + (ri === 0 ? ' fk' : ''), k[1]);
+      d.style.flex = (k[2] || 1) + ' 1 0';
+      d.setAttribute('data-code', k[0]);
+      KEYS[k[0]] = { node: d, label: k[1], hit: false, skip: false };
+      d.addEventListener('click', function () {
+        var o = KEYS[k[0]]; if (o.hit) return;
+        o.skip = !o.skip; d.classList.toggle('skip', o.skip); kbSummary();
+      });
+      row.appendChild(d);
+    });
+    kb.appendChild(row);
+  });
+  function kbCounts() {
+    var all = Object.keys(KEYS), hit = 0, skip = 0, miss = [];
+    all.forEach(function (c) { var o = KEYS[c]; if (o.hit) hit++; else if (o.skip) skip++; else miss.push(o.label); });
+    return { total: all.length, hit: hit, skip: skip, miss: miss };
+  }
+  function kbSummary() {
+    var c = kbCounts();
+    $('kbMsg').textContent = '已按 ' + c.hit + '／' + (c.total - c.skip) + ' 顆' + (c.skip ? '（略過 ' + c.skip + ' 顆）' : '') +
+      (c.miss.length && c.miss.length <= 20 ? '　未按：' + c.miss.join('、') : (c.miss.length ? '　還有 ' + c.miss.length + ' 顆未按' : '　全部按完 ✔'));
+    if (!c.miss.length && c.hit && kbLive && !ST.keyboard.s) { ST.keyboard.s = 'ok'; painters.keyboard(); updateProg(); }
+  }
+  var DOWN = {}, GMAX = 0;
+  function ghostShow() {
+    var ks = Object.keys(DOWN), n = ks.length; if (n > GMAX) GMAX = n;
+    $('ghost').textContent = '當前按壓：' + (n ? ks.map(function (c) { return KEYS[c] ? KEYS[c].label : c; }).join(' + ') : '—') + '　｜　同時最多：' + GMAX + ' 鍵';
+  }
+  window.addEventListener('blur', function () { DOWN = {}; ghostShow(); });
+  function kbKey(e) {
+    if (!kbLive) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.code !== 'CapsLock') { if (e.type === 'keydown') DOWN[e.code] = 1; else delete DOWN[e.code]; ghostShow(); }
+    var o = KEYS[e.code];
+    if (!o) { $('kbMsg').textContent = '偵測到不在畫面上的按鍵：' + e.code + '（' + (e.key || '') + '）'; return; }
+    if (e.type === 'keydown' || e.code === 'CapsLock') { o.hit = true; o.skip = false; o.node.classList.add('hit'); o.node.classList.remove('skip'); }
+    o.node.classList.toggle('now', e.type === 'keydown');
+    kbSummary();
+  }
+  window.addEventListener('keydown', kbKey, true);
+  window.addEventListener('keyup', kbKey, true);
+  $('kbToggle').addEventListener('click', function () {
+    kbLive = !kbLive; kb.classList.toggle('live', kbLive);
+    this.textContent = kbLive ? '停止測試' : '開始測試'; this.blur();
+    kbSummary();
+  });
+  $('kbReset').addEventListener('click', function () {
+    Object.keys(KEYS).forEach(function (c) { var o = KEYS[c]; o.hit = false; o.skip = false; o.node.className = 'k' + (o.node.parentNode === kb.firstChild ? ' fk' : ''); });
+    GMAX = 0; DOWN = {}; ghostShow(); kbSummary();
+  });
+  kbSummary();
+
+  /* ---------- 螢幕 ---------- */
+  var COLORS = [['#000', '黑'], ['#fff', '白'], ['#f00', '紅'], ['#0f0', '綠'], ['#00f', '藍'], ['#808080', '灰'],
+                ['linear-gradient(90deg,#000,#fff)', '灰階漸層'],
+                ['linear-gradient(90deg,#fff 0.0%,#fff 12.5%,#ff0 12.5%,#ff0 25.0%,#0ff 25.0%,#0ff 37.5%,#0f0 37.5%,#0f0 50.0%,#f0f 50.0%,#f0f 62.5%,#f00 62.5%,#f00 75.0%,#00f 75.0%,#00f 87.5%,#000 87.5%,#000 100.0%)', '色條 Color Bar']];
+  var scr = $('scr'), scrI = -1;
+  function scrNext() {
+    scrI++;
+    if (scrI >= COLORS.length) return scrClose();
+    scr.style.background = COLORS[scrI][0];
+    $('scrHint').textContent = COLORS[scrI][1] + '（' + (scrI + 1) + '/' + COLORS.length + '）點一下或按空白鍵換下一色，Esc 離開';
+  }
+  function scrClose() {
+    scr.style.display = 'none'; scrI = -1;
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  }
+  $('scrStart').addEventListener('click', function () {
+    scr.style.display = 'flex'; scrI = -1; scrNext();
+    if (scr.requestFullscreen) scr.requestFullscreen().then(function () { if (scr.style.display !== 'flex' && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }).catch(function () {});
+  });
+  scr.addEventListener('click', scrNext);
+  document.addEventListener('keydown', function (e) {
+    if (scr.style.display !== 'flex') return;
+    if (e.key === 'Escape') { scrClose(); }
+    else if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); scrNext(); }
+  });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && scr.style.display === 'flex') scrClose(); });
+
+  var DEFECTS = [['normal', '螢幕完全正常'], ['bright', '有亮點'], ['dead', '有暗點／壞點'], ['flicker', '閃爍／殘影'], ['leak', '邊緣漏光／偏色'], ['line', '條紋／壓傷痕']];
+  var SCRD = {};
+  function scrDefectText() { return DEFECTS.filter(function (d) { return SCRD[d[0]] && d[0] !== 'normal'; }).map(function (d) { return d[1]; }).join('、'); }
+  DEFECTS.forEach(function (d) {
+    var lb = el('label'), cb = el('input'); cb.type = 'checkbox';
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(d[1])); $('scrDefects').appendChild(lb);
+    cb.addEventListener('change', function () {
+      SCRD[d[0]] = cb.checked;
+      var boxes = $('scrDefects').querySelectorAll('input');
+      if (cb.checked) { DEFECTS.forEach(function (x, i) { var conflict = (d[0] === 'normal') !== (x[0] === 'normal') ; if (x[0] !== d[0] && conflict) { SCRD[x[0]] = false; boxes[i].checked = false; } }); }
+      Array.prototype.forEach.call($('scrDefects').children, function (l, i) { l.className = boxes[i].checked ? 'on' + (DEFECTS[i][0] === 'normal' ? ' okc' : '') : ''; });
+      ST.screen.s = SCRD.normal ? 'ok' : (scrDefectText() ? 'bad' : '');
+      painters.screen(); updateProg();
+    });
+  });
+
+  /* ---------- 觸控板 ---------- */
+  var PADS = { click: '左鍵點按', right: '右鍵（雙指點按）', dbl: '連點兩下', scrollV: '上下捲動', scrollH: '左右捲動', pinch: '雙指捏合' };
+  var padDone = {}, padChips = {}, PAD_OPT = { mid: '中鍵（外接滑鼠）' };
+  Object.keys(PADS).forEach(function (k) { padChips[k] = el('span', 'chip', PADS[k]); $('padChips').appendChild(padChips[k]); });
+  Object.keys(PAD_OPT).forEach(function (k) { padChips[k] = el('span', 'chip', PAD_OPT[k]); padChips[k].style.opacity = '.75'; $('padChips').appendChild(padChips[k]); });
+  function padMark(k) {
+    padChips[k].classList.add('done');
+    if (!PADS[k]) return;
+    padDone[k] = true;
+    if (Object.keys(padDone).length === Object.keys(PADS).length && !ST.trackpad.s) { ST.trackpad.s = 'ok'; painters.trackpad(); updateProg(); }
+  }
+  var pad = $('pad');
+  pad.addEventListener('click', function () { padMark('click'); });
+  pad.addEventListener('contextmenu', function (e) { e.preventDefault(); padMark('right'); });
+  pad.addEventListener('dblclick', function () { padMark('dbl'); });
+  pad.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (e.ctrlKey) padMark('pinch');
+    else { if (Math.abs(e.deltaY) > 0) padMark('scrollV'); if (Math.abs(e.deltaX) > 0) padMark('scrollH'); }
+  }, { passive: false });
+  pad.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); padMark('mid'); } });
+  pad.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); });
+  var touchMax = 0;
+  pad.addEventListener('touchstart', function (e) { if (e.touches.length > touchMax) touchMax = e.touches.length; $('padInfo').textContent = '偵測到觸控點：最多同時 ' + touchMax + ' 點'; }, { passive: true });
+  (function () {
+    var cv = $('padDraw'), cx = cv.getContext('2d'), drawing = false, last = null;
+    cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#0e8a8c';
+    function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+    cv.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(last.x + 0.1, last.y); cx.stroke(); });
+    cv.addEventListener('pointermove', function (e) { if (!drawing) return; var p = pos(e); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(p.x, p.y); cx.stroke(); last = p; });
+    ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drawing = false; }); });
+    $('padClear').addEventListener('click', function () { cx.clearRect(0, 0, cv.width, cv.height); });
+  })();
+  ['gesturestart', 'gesturechange'].forEach(function (n) { pad.addEventListener(n, function (e) { e.preventDefault(); padMark('pinch'); }); });
+
+  /* ---------- 喇叭 ---------- */
+  var AC = null, spNodes = [];
+  function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+  function spStop() { spNodes.forEach(function (n) { try { n.stop(); } catch (e) {} }); spNodes = []; }
+  var SPV = 0.5;
+  $('spVol').addEventListener('input', function () { SPV = this.value / 100; $('spVolV').textContent = this.value + '%'; });
+  function tone(pan, f0, f1, dur) {
+    spStop(); var a = ac(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime, pk = Math.max(0.01, SPV * 0.5);
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.05); g.gain.setValueAtTime(pk, t + dur - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    if (a.createStereoPanner) { var p = a.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(a.destination); } else { g.connect(a.destination); }
+    o.start(t); o.stop(t + dur + 0.05); spNodes.push(o);
+  }
+  $('spL').addEventListener('click', function () { tone(-1, 440, 0, 1.5); });
+  $('spR').addEventListener('click', function () { tone(1, 440, 0, 1.5); });
+  $('spB').addEventListener('click', function () { tone(0, 440, 0, 1.5); });
+  $('spSweep').addEventListener('click', function () { tone(0, 120, 4000, 5); });
+  $('spStop').addEventListener('click', spStop);
+
+  /* ---------- 麥克風 ---------- */
+  var micStream = null, micRaf = 0, micPeak = 0, micSrc = null;
+  function micEnd() {
+    cancelAnimationFrame(micRaf);
+    if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+    if (micStream) { micStream.getTracks().forEach(function (t) { t.stop(); }); micStream = null; }
+    $('micBar').style.width = '0';
+    var sc = $('micSpec'); sc.getContext('2d').clearRect(0, 0, sc.width, sc.height);
+  }
+  function micMonitor() { if (!micSrc) return; try { micSrc.disconnect(ac().destination); } catch (e) {} if ($('micMon').checked) micSrc.connect(ac().destination); }
+  $('micMon').addEventListener('change', micMonitor);
+  function micOpen() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('micMsg').textContent = '這個瀏覽器不支援麥克風（需用 https 或直接開啟本機檔案）。'; return Promise.reject(); }
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      micEnd(); micStream = s; micPeak = 0;
+      var a = ac(), src = a.createMediaStreamSource(s), an = a.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      micSrc = src; micMonitor();
+      var buf = new Uint8Array(an.fftSize), fq = new Uint8Array(an.frequencyBinCount), sc = $('micSpec'), sx = sc.getContext('2d');
+      (function loop() {
+        an.getByteTimeDomainData(buf); an.getByteFrequencyData(fq);
+        var m = 0, sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; if (Math.abs(v) > m) m = Math.abs(v); }
+        var rms = Math.sqrt(sum / buf.length), db = rms > 0.00002 ? Math.round(20 * Math.log10(rms)) : -99;
+        var pct = Math.min(100, Math.round(m * 140)); if (pct > micPeak) micPeak = pct;
+        $('micBar').style.width = pct + '%';
+        $('micMsg').textContent = '音量 ' + pct + '%（約 ' + (db <= -99 ? '—' : db) + ' dBFS）　最高 ' + micPeak + '%' + (micPeak > 8 ? '　✔ 有收到聲音' : '　（對著機身說話或輕拍）');
+        sx.clearRect(0, 0, sc.width, sc.height);
+        var bars = 64, bw = sc.width / bars, step = Math.floor(fq.length * 0.5 / bars) || 1;
+        for (var k = 0; k < bars; k++) { var h = fq[k * step] / 255 * sc.height; sx.fillStyle = 'hsl(' + (170 - k * 1.2) + ',70%,55%)'; sx.fillRect(k * bw + 1, sc.height - h, bw - 2, h); }
+        micRaf = requestAnimationFrame(loop);
+      })();
+      return s;
+    }).catch(function (err) { if (err) $('micMsg').textContent = '無法使用麥克風：' + (err.message || err.name) + '（請確認瀏覽器已允許）'; throw err; });
+  }
+  $('micStart').addEventListener('click', function () { micOpen().catch(function () {}); });
+  $('micStop').addEventListener('click', micEnd);
+  $('micRec').addEventListener('click', function () {
+    if (!window.MediaRecorder) { $('micMsg').textContent = '這個瀏覽器不支援錄音。'; return; }
+    micOpen().then(function (s) {
+      var chunks = [], rec = new MediaRecorder(s);
+      rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        var au = $('micAudio'); au.src = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
+        au.style.display = 'block'; micEnd(); au.play().catch(function () {});
+      };
+      rec.start(); $('micMsg').textContent = '錄音中…請說話 5 秒';
+      setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); }, 5000);
+    }).catch(function () {});
+  });
+
+  /* ---------- 鏡頭 ---------- */
+  var camStream = null, vid = $('camVid'), camTimer = 0, camFrames = 0, camMirror = false;
+  function camEnd() {
+    if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+    vid.srcObject = null; vid.style.display = 'none'; clearInterval(camTimer); $('camFps').textContent = '';
+  }
+  $('camStart').addEventListener('click', function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camMsg').textContent = '這個瀏覽器不支援鏡頭（需用 https 或直接開啟本機檔案）。'; return; }
+    navigator.mediaDevices.getUserMedia({ video: true }).then(function (s) {
+      camEnd(); camStream = s; vid.srcObject = s; vid.style.display = 'block';
+      vid.style.transform = camMirror ? 'scaleX(-1)' : '';
+      vid.onloadedmetadata = function () {
+        var st = s.getVideoTracks()[0].getSettings ? s.getVideoTracks()[0].getSettings() : {};
+        $('camMsg').textContent = '鏡頭已開啟　解析度 ' + vid.videoWidth + '×' + vid.videoHeight + (st.frameRate ? '　標稱 ' + Math.round(st.frameRate) + ' FPS' : '') + '　' + (s.getVideoTracks()[0].label || '');
+      };
+      camFrames = 0;
+      if (vid.requestVideoFrameCallback) {
+        var cb = function () { camFrames++; if (camStream) vid.requestVideoFrameCallback(cb); };
+        vid.requestVideoFrameCallback(cb);
+        camTimer = setInterval(function () { $('camFps').textContent = '實際畫面速率：' + camFrames + ' FPS'; camFrames = 0; }, 1000);
+      }
+    }).catch(function (err) { $('camMsg').textContent = '無法使用鏡頭：' + (err.message || err.name) + '（請確認瀏覽器已允許，或鏡頭有問題）'; });
+  });
+  $('camMirror').addEventListener('click', function () { camMirror = !camMirror; vid.style.transform = camMirror ? 'scaleX(-1)' : ''; });
+  $('camShot').addEventListener('click', function () {
+    if (!camStream || !vid.videoWidth) { $('camMsg').textContent = '請先開啟鏡頭再拍照。'; return; }
+    var c = $('camSnap'); c.width = vid.videoWidth; c.height = vid.videoHeight; c.getContext('2d').drawImage(vid, 0, 0); c.style.display = 'block';
+  });
+  $('camStop').addEventListener('click', camEnd);
+
+  /* ---------- 報告 ---------- */
+  var LAB = { ok: ['正常', 's-ok'], bad: ['異常', 's-bad'], na: ['略過', 's-un'], '': ['未測', 's-un'] };
+  function infoRow(k, v) { return '<tr><th>' + k + '</th><td>' + esc(v || '—') + '</td></tr>'; }
+  function h(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rowFor(name, id, extra) {
+    var s = ST[id], l = LAB[s.s];
+    var note = h(s.note) + (extra ? (s.note ? '；' : '') + h(extra) : '');
+    return '<tr><td>' + h(name) + '</td><td class="s ' + l[1] + '">' + l[0] + '</td><td>' + (note || '') + '</td></tr>';
+  }
+  function buildReport() {
+    var v = function (id) { return h($(id).value); };
+    var c = kbCounts();
+    var kbExtra = (c.hit || c.skip) ? '已按 ' + c.hit + '／' + (c.total - c.skip) + ' 顆' + (c.skip ? '，略過 ' + c.skip + ' 顆' : '') + (c.miss.length ? '；未按：' + c.miss.slice(0, 25).join('、') : '') : '';
+    var bad = [];
+    TESTS.forEach(function (t) { if (ST[t.id].s === 'bad') bad.push(t.name); });
+    MANUAL.forEach(function (g) { g.items.forEach(function (i) { if (ST[i[0]].s === 'bad') bad.push(i[1]); }); });
+    var untested = Object.keys(ST).filter(function (k) { return !ST[k].s; }).length;
+    var html = '';
+    html += '<h1>' + h(BRAND) + '｜Mac 維修檢測報告</h1>';
+    html += '<div class="meta">報告產生時間：' + new Date().toLocaleString('zh-TW', { hour12: false }) + '</div>';
+    html += '<h2>機器資料</h2><table>' +
+      '<tr><th>機型</th><td>' + (v('i_model') || '—') + '</td><th>序號</th><td>' + (v('i_serial') || '—') + '</td></tr>' +
+      '<tr><th>檢測日期</th><td colspan="3">' + new Date().toISOString().slice(0, 10) + '</td></tr></table>';
+    html += '<h2>功能測試</h2><table class="t"><tr><th style="width:26%">項目</th><th style="width:11%;text-align:center">結果</th><th style="width:63%">備註</th></tr>';
+    var scrExtra = SCRD.normal ? '勾選：螢幕完全正常' : (scrDefectText() ? '勾選：' + scrDefectText() : '');
+    var kbX = kbExtra + (GMAX ? (kbExtra ? '；' : '') + '防鬼鍵：同時最多偵測 ' + GMAX + ' 鍵' : '');
+    TESTS.forEach(function (t) { html += rowFor(t.name, t.id, t.id === 'keyboard' ? kbX : (t.id === 'screen' ? scrExtra : '')); });
+    html += '</table>';
+    MANUAL.forEach(function (g) {
+      html += '<h2>' + h(g.g) + '</h2><table class="t"><tr><th style="width:26%">項目</th><th style="width:11%;text-align:center">結果</th><th style="width:63%">備註／數值</th></tr>';
+      g.items.forEach(function (i) { html += rowFor(i[1], i[0]); });
+      html += '</table>';
+    });
+    html += marksHtml();
+    html += '<h2>檢測結論</h2><table>' +
+      infoRow('異常項目', bad.length ? bad.join('、') : (untested === TOTAL ? '尚未檢測' : '無')) +
+      '<tr><th>補充說明</th><td colspan="3">' + (v('i_sum') || '—').replace(/\n/g, '<br>') + '</td></tr></table>';
+    html += '<h2>檢測環境（瀏覽器自動偵測，僅供參考）</h2><table>' +
+      infoRow('瀏覽器／系統', ENV.browser + '／' + ENV.platform) + infoRow('螢幕', ENV.screen) +
+      infoRow('更新率', ENV.hz || '—') + infoRow('網路', (ENV.net || '—') + (ENV.ping ? '；延遲 ' + ENV.ping : '')) + infoRow('藍牙搜尋', ENV.btDev || '未測') + infoRow('處理器', ENV.cores) + infoRow('顯示晶片', ENV.gpu) + infoRow('記憶體', ENV.mem) + infoRow('電池（檢測當下）', ENV.battery || '瀏覽器無法讀取') + '</table>';
+    html += '<div class="foot">本報告為檢測當下的功能檢測紀錄。網頁無法讀取序號以外的硬體資料（電池循環、SSD 健康等），相關數值由檢測人員從系統報告查看後填寫。</div>';
+    $('report').innerHTML = html;
+  }
+  function leaveStep() {
+    kbLive = false; kb.classList.remove('live'); $('kbToggle').textContent = '開始測試';
+    micEnd(); camEnd(); spStop(); if (scr.style.display === 'flex') scrClose();
+  }
+  function openReport() { var m = checkReq(); if (m) { alert(m); go(0); return; } leaveStep(); buildReport(); document.body.classList.add('preview'); window.scrollTo(0, 0); }
+  $('btnPreview2').addEventListener('click', openReport);
+
+
+  /* ---------- 連接埠頁：網路／藍牙；系統頁：快速指令；外觀頁：瑕疵標記圖 ---------- */
+  function copyText(t, msgEl) {
+    var done = function () { if (msgEl) msgEl.textContent = '已複製，請貼到「終端機」執行。'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { prompt('請手動複製：', t); });
+    else prompt('請手動複製：', t);
+  }
+  function netChip() {
+    var c = navigator.connection || {}, on = navigator.onLine;
+    ENV.net = on ? '已連線' + (c.effectiveType ? '・' + c.effectiveType : '') + (c.rtt ? '・RTT ' + c.rtt + 'ms' : '') : '離線';
+    $('vNet').textContent = ENV.net;
+  }
+  window.addEventListener('online', netChip); window.addEventListener('offline', netChip); netChip();
+
+  (function () {
+    var sec = $('manualSteps').children[1], box = el('div', 'box'); box.appendChild(el('h3', '', '無線測試'));
+    var r1 = el('div', 'row'), msg = el('div', 'kbmsg');
+    var bPing = el('button', 'primary', '測網路延遲（Ping）'), bBt = el('button', '', '搜尋藍牙裝置'), bCmd = el('button', '', '複製 Wi-Fi 資訊指令');
+    [bPing, bBt, bCmd].forEach(function (b) { b.type = 'button'; r1.appendChild(b); }); box.appendChild(r1); box.appendChild(msg);
+    var pingBox = el('div', 'kbmsg'), btBox = el('div', 'kbmsg'); box.appendChild(pingBox); box.appendChild(btBox);
+    msg.textContent = '網路狀態：' + (navigator.onLine ? '已連線' : '離線') + '。測完後請在下方「Wi-Fi」「藍牙」項目選結果。';
+    bPing.addEventListener('click', function () {
+      var res = [], fail = 0, n = 5, i = 0; pingBox.textContent = '測試中…';
+      (function next() {
+        if (i >= n) {
+          if (!res.length) { ENV.ping = '失敗（全部逾時）'; }
+          else { var sum = res.reduce(function (a, b) { return a + b; }, 0); ENV.ping = '平均 ' + Math.round(sum / res.length) + ' ms（最低 ' + Math.round(Math.min.apply(null, res)) + '／最高 ' + Math.round(Math.max.apply(null, res)) + '），失敗 ' + fail + '／' + n; }
+          pingBox.textContent = '網路延遲：' + ENV.ping; return;
+        }
+        var t0 = performance.now(); i++;
+        fetch('https://www.gstatic.com/generate_204?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
+          .then(function () { res.push(performance.now() - t0); }).catch(function () { fail++; }).then(next);
+      })();
+    });
+    bBt.addEventListener('click', function () {
+      if (!navigator.bluetooth) { btBox.textContent = '這個瀏覽器不支援藍牙搜尋（Safari 不支援，請改用 Chrome，或到系統設定的藍牙頁面確認）。'; return; }
+      btBox.textContent = '請在跳出的視窗選一個附近的藍牙裝置…';
+      navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) { ENV.btDev = '搜尋到：' + (d.name || d.id); btBox.textContent = '✔ 藍牙可搜尋裝置：' + (d.name || d.id); })
+        .catch(function (e) { btBox.textContent = (e && e.name === 'NotFoundError') ? '已取消，或附近沒有找到藍牙裝置。' : '藍牙搜尋失敗：' + ((e && e.message) || e); });
+    });
+    bCmd.addEventListener('click', function () { copyText('system_profiler SPAirPortDataType', msg); });
+    sec.insertBefore(box, sec.children[2]);
+  })();
+
+  (function () {
+    var sec = $('manualSteps').children[2], box = el('div', 'box'); box.appendChild(el('h3', '', '快速查詢指令（貼到 Mac 的「終端機」執行）'));
+    var r = el('div', 'row'), msg = el('div', 'kbmsg');
+    [['複製「機型與序號」指令', 'system_profiler SPHardwareDataType | grep -E "Model Name|Model Identifier|Chip|Processor Name|Memory|Serial Number"'],
+     ['複製「電池健康」指令', 'system_profiler SPPowerDataType | grep -E "Cycle Count|Condition|Maximum Capacity"']].forEach(function (c) {
+      var b = el('button', '', c[0]); b.type = 'button'; b.addEventListener('click', function () { copyText(c[1], msg); }); r.appendChild(b);
+    });
+    box.appendChild(r); box.appendChild(msg); sec.insertBefore(box, sec.children[3]);
+  })();
+
+  var FACES = [['A', 'A 面 - 上蓋'], ['B', 'B 面 - 螢幕'], ['C', 'C 面 - 鍵盤與觸控板'], ['D', 'D 面 - 底殼']], FACE_CV = [], PEN = { c: '#e5484d', w: 4, erase: false };
+  function drawFaceBase(k, cx, W, H, label) {
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.strokeStyle = '#98a2b3'; cx.fillStyle = '#eef1f5'; cx.lineWidth = 2;
+    function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+    if (k === 'A') { rr(40, 34, 280, 180, 12); cx.fill(); cx.stroke(); cx.beginPath(); cx.arc(180, 124, 22, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(174, 100); cx.quadraticCurveTo(190, 98, 192, 104); cx.stroke(); }
+    if (k === 'B') { rr(40, 34, 280, 180, 12); cx.fill(); cx.stroke(); cx.fillStyle = '#1d2433'; cx.fillRect(58, 52, 244, 144); cx.beginPath(); cx.arc(180, 43, 3.5, 0, 7); cx.fillStyle = '#98a2b3'; cx.fill(); }
+    if (k === 'C') { rr(20, 34, 320, 180, 12); cx.fill(); cx.stroke(); cx.fillStyle = '#fff'; for (var r = 0; r < 5; r++) for (var c = 0; c < 14; c++) { cx.fillRect(36 + c * 21.2, 48 + r * 17, 18, 14); } rr(125, 142, 110, 60, 6); cx.fillStyle = '#fff'; cx.fill(); cx.stroke(); cx.strokeStyle = '#cfd6e0'; cx.strokeRect(24, 140, 60, 30); cx.strokeRect(276, 140, 60, 30); }
+    if (k === 'D') { rr(20, 34, 320, 180, 12); cx.fill(); cx.stroke(); cx.fillStyle = '#fff'; [[40, 54], [320, 54], [40, 194], [320, 194]].forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 7, 0, 7); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(q[0] - 4, q[1]); cx.lineTo(q[0] + 4, q[1]); cx.stroke(); }); [[70, 80], [290, 80], [70, 170], [290, 170]].forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 11, 0, 7); cx.fillStyle = '#dde3ec'; cx.fill(); cx.stroke(); }); cx.strokeStyle = '#cfd6e0'; for (var v = 0; v < 6; v++) { cx.beginPath(); cx.moveTo(120 + v * 24, 100); cx.lineTo(120 + v * 24, 150); cx.stroke(); } }
+    cx.fillStyle = '#667085'; cx.font = '14px sans-serif'; cx.fillText(label, 10, 20);
+  }
+  (function () {
+    var sec = $('manualSteps').children[0], box = el('div', 'box'); box.appendChild(el('h3', '', '瑕疵標記圖（選填）：在圖上直接畫出凹痕、刮傷的位置'));
+    var tools = el('div', 'tools'), btns = [];
+    [['紅筆', '#e5484d', false], ['黃筆', '#f5b301', false], ['橡皮擦', '', true]].forEach(function (t, i) {
+      var b = el('button', i === 0 ? 'sel' : '', ''); b.type = 'button';
+      if (!t[2]) { var d = el('span', 'pr'); d.style.background = t[1]; b.appendChild(d); }
+      b.appendChild(document.createTextNode(t[0]));
+      b.addEventListener('click', function () { PEN.c = t[1]; PEN.erase = t[2]; btns.forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); });
+      btns.push(b); tools.appendChild(b);
+    });
+    var rs = el('button', 'danger', '重設全部標記'); rs.type = 'button';
+    rs.addEventListener('click', function () { FACE_CV.forEach(function (f) { f.ov.getContext('2d').clearRect(0, 0, f.ov.width, f.ov.height); f.marked = false; }); });
+    tools.appendChild(rs); box.appendChild(tools);
+    var grid = el('div', 'faces'); box.appendChild(grid);
+    FACES.forEach(function (f) {
+      var wrap = el('div', 'face'), base = document.createElement('canvas'), ov = document.createElement('canvas');
+      base.width = ov.width = 360; base.height = ov.height = 230; ov.className = 'ov';
+      drawFaceBase(f[0], base.getContext('2d'), 360, 230, f[1]);
+      wrap.appendChild(base); wrap.appendChild(ov); grid.appendChild(wrap);
+      var cx = ov.getContext('2d'), drawing = false, last = null, rec = { key: f[0], label: f[1], base: base, ov: ov, marked: false }; FACE_CV.push(rec);
+      function pos(e) { var r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) * ov.width / r.width, y: (e.clientY - r.top) * ov.height / r.height }; }
+      function seg(a, b) {
+        cx.globalCompositeOperation = PEN.erase ? 'destination-out' : 'source-over'; cx.strokeStyle = PEN.c || '#000'; cx.lineWidth = PEN.erase ? 16 : 4; cx.lineCap = 'round';
+        cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); if (!PEN.erase) rec.marked = true;
+      }
+      ov.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); ov.setPointerCapture(e.pointerId); seg(last, { x: last.x + 0.1, y: last.y }); });
+      ov.addEventListener('pointermove', function (e) { if (!drawing) return; var q = pos(e); seg(last, q); last = q; });
+      ['pointerup', 'pointercancel'].forEach(function (n) { ov.addEventListener(n, function () { drawing = false; }); });
+    });
+    sec.appendChild(box);
+  })();
+  function marksHtml() {
+    var any = FACE_CV.some(function (f) { return f.marked; });
+    if (!any) return '<h2>外觀瑕疵標記</h2><table><tr><td>未在圖上標記瑕疵。</td></tr></table>';
+    var html = '<h2>外觀瑕疵標記（紅／黃筆為瑕疵位置）</h2><div class="marks">';
+    FACE_CV.forEach(function (f) {
+      var c = document.createElement('canvas'); c.width = 360; c.height = 230; var x = c.getContext('2d'); x.drawImage(f.base, 0, 0); x.drawImage(f.ov, 0, 0);
+      html += '<figure><img src="' + c.toDataURL('image/png') + '"><figcaption>' + h(f.label) + (f.marked ? '（有標記）' : '') + '</figcaption></figure>';
+    });
+    return html + '</div>';
+  }
+
+  /* ---------- 步驟流程 ---------- */
+  STEPS = Array.prototype.slice.call(document.querySelectorAll('main section.card')).filter(function (x) { return x.id !== 'overview'; });
+  STEPS.forEach(function (sec, i) {
+    var title = sec.querySelector('h2').textContent.replace(/^[\d·]+/, '');
+    sec.querySelector('h2 .n').textContent = i + 1 < STEPS.length ? String(i + 1) : '✓';
+    var ids = [];
+    sec.querySelectorAll('.res').forEach(function (r) { ids.push(r.getAttribute('data-test')); });
+    STEP_IDS[i] = ids;
+    if (i + 1 < STEPS.length) {
+      var tb = el('button', 'tile'); tb.type = 'button';
+      tb.appendChild(el('span', 'tn', String(i + 1))); tb.appendChild(el('span', 'tt', title));
+      var ts = el('span', 'ts', '尚未檢測'); tb.appendChild(ts);
+      tb.addEventListener('click', function () { go(i); });
+      $('tiles').appendChild(tb); TILES.push({ node: tb, st: ts });
+    }
+  });
+  // 手動項目的步驟：以該區塊內的項目為準
+  MANUAL.forEach(function (g, gi) {
+    var idx = STEPS.indexOf($('manualSteps').children[gi]);
+    STEP_IDS[idx] = g.items.map(function (it) { return it[0]; });
+  });
+  function checkReq() {
+    var msg = '';
+    MANUAL.forEach(function (g) {
+      if (!g.req || msg) return;
+      g.items.forEach(function (it) {
+        if (msg) return;
+        if (it[3] === 'sub') { if (ST[it[0]].s === 'bad' && !ST[it[0]].note.trim()) msg = '「確認 Logo 燈」選了異常，請填寫異常情況。'; else if (!ST[it[0]].s) msg = '「確認 Logo 燈」還沒檢查（沒有發光 Logo 的機型請選「略過」）。'; }
+        else if (!ST[it[0]].s) msg = '「' + it[1] + '」還沒檢查，外觀四面都必須選「正常」或「異常」。';
+        else if (ST[it[0]].s === 'bad' && !ST[it[0]].note.trim()) msg = '「' + it[1] + '」選了異常，請填寫異常情況。';
+      });
+    });
+    return msg;
+  }
+  function showOverview() {
+    leaveStep(); CURI = -1;
+    STEPS.forEach(function (sec) { sec.classList.remove('cur'); });
+    $('overview').classList.add('cur');
+    $('btnPrev').style.visibility = 'hidden'; $('btnHome').style.visibility = 'hidden';
+    $('btnNext').textContent = '開始檢測 →';
+    updateProg(); window.scrollTo(0, 0);
+  }
+  function go(i) {
+    if (i < 0 || i >= STEPS.length) return;
+    if (i > CURI && CURI === 0) { var m = checkReq(); if (m) { alert(m); return; } }
+    leaveStep();
+    CURI = i;
+    $('overview').classList.remove('cur');
+    STEPS.forEach(function (sec, k) { sec.classList.toggle('cur', k === i); });
+    $('btnPrev').style.visibility = i === 0 ? 'hidden' : 'visible'; $('btnHome').style.visibility = 'visible';
+    $('btnNext').textContent = i === STEPS.length - 1 ? '預覽報告 →' : '下一步 →';
+    if (i === STEPS.length - 1) {
+      var bad = Object.keys(ST).filter(function (k) { return ST[k].s === 'bad'; }).length, un = Object.keys(ST).filter(function (k) { return !ST[k].s; }).length;
+      $('endSum').textContent = '目前：異常 ' + bad + ' 項、未檢測 ' + un + ' 項。';
+    }
+    updateProg(); window.scrollTo(0, 0);
+  }
+  $('btnHome').addEventListener('click', showOverview);
+  $('endBtn').addEventListener('click', function () { go(STEPS.length - 1); });
+  $('btnPrev').addEventListener('click', function () { go(CURI - 1); });
+  $('btnNext').addEventListener('click', function () { if (CURI === STEPS.length - 1) openReport(); else go(CURI + 1); });
+  showOverview();
+  $('rbBack').addEventListener('click', function () { document.body.classList.remove('preview'); go(STEPS.length - 1); });
+  $('rbPrint').addEventListener('click', function () { buildReport(); window.print(); });
+  $('btnReset').addEventListener('click', function () {
+    if (!confirm('確定要清除所有檢測結果，重新開始？')) return;
+    location.reload();
+  });
+  window.addEventListener('beforeunload', function () { micEnd(); camEnd(); });
+})();
+</script>
+</body>
+</html>
