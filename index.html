@@ -49,7 +49,37 @@
   #report .marks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #report .marks figure { margin:0; border:1px solid #cfd6e0; } #report .marks img { width:100%; display:block; } #report .marks figcaption { font-size:12px; padding:2px 6px; background:#f4f7f9; }
   @media (max-width:640px) { .ovw .tiles { grid-template-columns:repeat(2,1fr); } }
-  main { max-width:980px; margin:0 auto; padding:16px 14px 110px; }
+  .layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:18px; padding:16px 22px 110px; }
+  main { max-width:none; margin:0; padding:0; min-width:0; }
+  aside#side { position:sticky; top:78px; align-self:start; max-height:calc(100vh - 170px); overflow:auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px; }
+  aside#side h4 { margin:4px 8px 8px; font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.04em; }
+  .sb { display:flex; width:100%; align-items:center; gap:10px; padding:9px 10px; border:0; border-radius:10px; background:transparent; text-align:left; font-size:15px; margin-bottom:2px; }
+  .sb:hover { background:#f1f5f8; }
+  .sb .sn { flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:#eef1f5; color:#667085; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+  .sb .sx { display:flex; flex-direction:column; line-height:1.25; min-width:0; }
+  .sb .sx small { font-size:12px; color:var(--muted); }
+  .sb.cur { background:#e3f3f3; font-weight:700; }
+  .sb.ok .sn { background:var(--ok); color:#fff; } .sb.ok .sx small { color:var(--ok); }
+  .sb.bad .sn { background:var(--bad); color:#fff; } .sb.bad .sx small { color:var(--bad); }
+  .sb.part .sn { background:#e7b24a; color:#fff; } .sb.part .sx small { color:var(--warn); }
+  .sb.sep { margin-top:8px; border-top:1px solid var(--line); border-radius:0 0 10px 10px; padding-top:12px; }
+  @media (min-width:1100px) {
+    main section.card.split.cur { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:28px; align-items:start; }
+    .split > h2, .split > p.hint { grid-column:1 / -1; }
+    .split .itemgrid { grid-template-columns:1fr !important; }
+    .split > .box { margin-top:0; position:sticky; top:84px; }
+    .split .faces { grid-template-columns:1fr 1fr; }
+  }
+  .itemgrid { display:grid; grid-template-columns:1fr; column-gap:30px; }
+  @media (max-width:1000px) { .layout { grid-template-columns:1fr; padding:16px 14px 110px; } aside#side { display:none; } }
+  @media (min-width:1300px) {
+    .itemgrid { grid-template-columns:1fr 1fr; }
+    .kb .k { height:58px; font-size:14px; } .kb .k.fk { height:40px; font-size:12px; }
+    .pad { height:230px; } canvas.draw { height:230px; } canvas.spec { height:110px; }
+    .tile { min-height:150px; } .tile .tt { font-size:18px; }
+    video { max-width:640px; }
+  }
+  @media (min-width:1700px) { section.card { padding:22px 28px; } section.card > h2 { font-size:19px; } }
   section.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
   section.card > h2 { margin:0 0 4px; font-size:17px; display:flex; align-items:center; gap:8px; }
   section.card > h2 .n { background:var(--teal); color:#fff; width:24px; height:24px; border-radius:50%; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
@@ -121,13 +151,13 @@
   #report .sign div { flex:1; border-top:1px solid #333; padding-top:4px; }
   #report .foot { margin-top:14px; font-size:11px; color:#777; }
   .rbar { max-width:900px; margin:12px auto; display:none; gap:10px; padding:0 4px; }
-  body.preview main, body.preview .bar, body.preview header.top { display:none; }
+  body.preview .layout, body.preview main, body.preview .bar, body.preview header.top { display:none; }
   body.preview #report { display:block; margin-top:6px; box-shadow:0 0 0 1px var(--line); }
   body.preview .rbar { display:flex; }
   body.preview { background:#e9edf2; }
   @media print {
     body, body.preview { background:#fff; }
-    main, .bar, header.top, .rbar, #scr { display:none !important; }
+    main, .layout, aside, .bar, header.top, .rbar, #scr { display:none !important; }
     #report { display:block !important; box-shadow:none !important; padding:0; max-width:none; }
     @page { size:A4; margin:14mm; }
     #report h2, #report tr { break-inside:avoid; }
@@ -144,6 +174,8 @@
   </div>
 </header>
 
+<div class="layout">
+<aside id="side"></aside>
 <main>
   <section class="card ovw" id="overview"><h2><span class="n">☰</span>檢測總覽</h2><p class="hint">共九個區塊，點任一塊就進入檢測，也可以按「開始檢測」依序進行。顏色代表進度：綠＝完成、紅＝有異常、黃＝進行中。</p><div class="tiles" id="tiles"></div><button class="primary endbtn" id="endBtn" type="button">完成與報告 →</button></section>
   <div id="manualSteps"></div>
@@ -220,6 +252,7 @@
     <div id="endSum" class="kbmsg"></div>
   </section>
 </main>
+</div>
 
 <div id="scr"><span id="scrHint"></span></div>
 
@@ -306,6 +339,7 @@
       var bmm = el('div', 'kbmsg'); bmm.id = 'batMsg'; mbox.appendChild(bmm);
     } else mbox.appendChild(el('p', 'hint', g.req ? '四面都必須檢查，不能略過。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常／略過」，異常請在備註寫明狀況。'));
     msteps.appendChild(mbox);
+    var ilist = el('div', 'itemgrid'); mbox.appendChild(ilist);
     g.items.forEach(function (it) {
       var row = el('div', 'item'), nm = el('div', 'nm', it[1]);
       if (it[2]) nm.appendChild(el('small', '', it[2]));
@@ -320,21 +354,23 @@
         } };
         REQ[it[0]].sync();
       }
-      row.appendChild(n); mbox.appendChild(row);
+      row.appendChild(n); ilist.appendChild(row);
     });
   });
   var TOTAL = Object.keys(ST).length;
   var STEPS = [], STEP_IDS = [], CURI = 0;
-  var TILES = [];
+  var TILES = [], SB = [];
   function updateProg() {
     var done = Object.keys(ST).filter(function (k) { return ST[k].s; }).length;
     if (!STEPS.length) return;
     $('progTxt').textContent = (CURI >= 0 ? '步驟 ' + (CURI + 1) + '／' + STEPS.length + '　' : '') + '已完成 ' + done + '／' + TOTAL + ' 項';
     $('progBar').style.width = Math.round(done / TOTAL * 100) + '%';
+    if (SB.length) { SB[0].node.className = 'sb' + (CURI === -1 ? ' cur' : ''); SB[0].st.textContent = '九個區塊'; var le = SB[STEPS.length]; if (le) { le.node.className = 'sb sep' + (CURI === STEPS.length - 1 ? ' cur' : ''); le.st.textContent = '預覽與列印 PDF'; } }
     TILES.forEach(function (t, i) {
       var ids = STEP_IDS[i] || [], st = ids.map(function (k) { return ST[k].s; });
       var n = st.filter(function (x) { return x; }).length, bad = st.filter(function (x) { return x === 'bad'; }).length;
       t.node.className = 'tile ' + (bad ? 'bad' : (n === ids.length && ids.length ? 'ok' : (n ? 'part' : '')));
+      if (SB[i + 1]) { SB[i + 1].node.className = 'sb ' + (bad ? 'bad' : (n === ids.length && ids.length ? 'ok' : (n ? 'part' : ''))) + (CURI === i ? ' cur' : ''); SB[i + 1].st.textContent = bad ? '異常 ' + bad + ' 項' : (n === ids.length ? '完成' : (n ? '進行中 ' + n + '／' + ids.length : '尚未檢測')); }
       t.st.textContent = bad ? '異常 ' + bad + ' 項（' + n + '／' + ids.length + '）' : (n === ids.length ? '✔ 完成' : (n ? '進行中 ' + n + '／' + ids.length : '尚未檢測'));
     });
   }
@@ -756,7 +792,7 @@
     cx.fillStyle = '#667085'; cx.font = '14px sans-serif'; cx.fillText(label, 10, 20);
   }
   (function () {
-    var sec = $('manualSteps').children[0], box = el('div', 'box'); box.appendChild(el('h3', '', '瑕疵標記圖（選填）：在圖上直接畫出凹痕、刮傷的位置'));
+    var sec = $('manualSteps').children[0], box = el('div', 'box'); sec.classList.add('split'); box.appendChild(el('h3', '', '瑕疵標記圖（選填）：在圖上直接畫出凹痕、刮傷的位置'));
     var tools = el('div', 'tools'), btns = [];
     [['紅筆', '#e5484d', false], ['黃筆', '#f5b301', false], ['橡皮擦', '', true]].forEach(function (t, i) {
       var b = el('button', i === 0 ? 'sel' : '', ''); b.type = 'button';
@@ -855,6 +891,20 @@
     updateProg(); window.scrollTo(0, 0);
   }
   $('btnHome').addEventListener('click', showOverview);
+  (function () {
+    var side = $('side'); side.appendChild(el('h4', '', '檢測項目'));
+    function mk(numTxt, title, fn, cls) {
+      var b = el('button', 'sb ' + (cls || '')); b.type = 'button'; b.appendChild(el('span', 'sn', numTxt));
+      var x = el('span', 'sx'); x.appendChild(el('span', '', title)); var sm = el('small', '', ''); x.appendChild(sm); b.appendChild(x);
+      b.addEventListener('click', fn); side.appendChild(b); return { node: b, st: sm };
+    }
+    SB.push(mk('☰', '總覽', showOverview));
+    STEPS.forEach(function (sec, i) {
+      var title = sec.querySelector('h2').textContent.replace(/^[\d·✓☰]+/, '');
+      SB.push(mk(i + 1 < STEPS.length ? String(i + 1) : '✓', title, function () { go(i); }, i + 1 === STEPS.length ? 'sep' : ''));
+    });
+    updateProg();
+  })();
   $('endBtn').addEventListener('click', function () { go(STEPS.length - 1); });
   $('btnPrev').addEventListener('click', function () { go(CURI - 1); });
   $('btnNext').addEventListener('click', function () { if (CURI === STEPS.length - 1) openReport(); else go(CURI + 1); });
