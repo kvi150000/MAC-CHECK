@@ -257,6 +257,9 @@
   .chip, .defects label { font-size:15px; padding:5px 12px; }
   .itemgrid { column-gap:36px; }
   #report, #report * { letter-spacing:0; }
+  input.dis, input.note:disabled { background:#d5d9df !important; color:#7b8494; border-color:#9aa3b2 !important; cursor:not-allowed; }
+  input.dis::placeholder, input.note:disabled::placeholder { color:#7b8494; }
+  .miss { outline:4px solid #e03131; outline-offset:-2px; background:#ffe3df !important; }
   @media print { *, *::before, *::after { box-shadow:none !important; } }
 </style>
 </head>
@@ -388,7 +391,7 @@
       ['faceD', 'D 面（底殼／底部）', '放在桌上朝下的那面：螺絲與腳墊是否齊全或受損、底殼變形、曾拆修痕跡'] ] },
     { g: '系統與連接埠', texts: [
       { id: 'battery', name: '電池', req: true, fields: [['循環次數', '例：312 次'], ['健康度（最大容量）', '例：86%']] },
-      { id: 'disk', name: '儲存空間', req: false, fields: [['剩餘幾 GB', '例：128']] } ], items: [
+      { id: 'disk', name: '儲存空間', req: true, fields: [['剩餘幾 GB', '例：128']] } ], items: [
       ['boot', '開機與進入桌面', '開機時間、有無異常聲響或畫面'],
       ['fan', '風扇與散熱', '有無異音、過熱'],
       ['siri', 'Siri', '能喚醒並回應（麥克風收音正常）'],
@@ -415,7 +418,13 @@
       b.addEventListener('click', function () { ST[id].s = (ST[id].s === p[0] ? '' : p[0]); paint(); if (REQ[id] && REQ[id].sync) REQ[id].sync(); updateProg(); });
       btns[p[0]] = b; wrap.appendChild(b);
     });
-    function paint() { Object.keys(btns).forEach(function (k) { btns[k].className = ST[id].s === k ? 'on-' + k : ''; }); }
+    function paint() {
+      Object.keys(btns).forEach(function (k) { btns[k].className = ST[id].s === k ? 'on-' + k : ''; });
+      var ni = container.querySelector('input.note'); if (!ni) return;
+      var na = ST[id].s === 'na';
+      ni.disabled = na; ni.classList.toggle('dis', na);
+      if (na) { if (ni.placeholder !== '無此功能') ni.setAttribute('data-ph', ni.placeholder); ST[id].note = ''; ni.value = ''; ni.placeholder = '無此功能'; } else if (ni.placeholder === '無此功能') ni.placeholder = ni.getAttribute('data-ph') || '備註';
+    }
     paint(); container.appendChild(wrap);
     return paint;
   }
@@ -430,14 +439,14 @@
   MANUAL.forEach(function (g) {
     var mbox = el('section', 'card'), mh = el('h2'); mh.appendChild(el('span', 'n', '·')); mh.appendChild(document.createTextNode(g.g)); mbox.appendChild(mh);
     if (g.g === '系統與連接埠') {
-      mbox.appendChild(el('p', 'hint', '系統、連接埠、Wi-Fi 與藍牙都在這一頁檢測。電池循環次數與健康度請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，填在文字欄位（電池為必填）。其餘項目選「正常／異常／略過」。'));
+      mbox.appendChild(el('p', 'hint', '系統、連接埠、Wi-Fi 與藍牙都在這一頁檢測。電池循環次數與健康度請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，填在文字欄位（電池與儲存空間為必填）。其餘項目選「正常／異常／略過」。'));
       var bmm = el('div', 'kbmsg'); bmm.id = 'batMsg'; mbox.appendChild(bmm);
     } else mbox.appendChild(el('p', 'hint', g.req ? '四面請逐一檢查。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常／略過」，異常請在備註寫明狀況。'));
     msteps.appendChild(mbox);
     if (g.texts) {
       var tbox = el('div', 'box'); tbox.appendChild(el('h3', '', '數值記錄（只需填文字）'));
       g.texts.forEach(function (t) {
-        var row = el('div', 'trow'), nm = el('div', 'nm', t.name); if (t.req) nm.appendChild(el('i', '', '＊')); row.appendChild(nm);
+        var row = el('div', 'trow'), nm = el('div', 'nm', t.name); row.setAttribute('data-id', t.id); if (t.req) nm.appendChild(el('i', '', '＊')); row.appendChild(nm);
         var okm = el('span', 'okmark', ''), inputs = [];
         t.fields.forEach(function (f, fi) {
           var lb = el('label', '', f[0]), inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = f[1];
@@ -458,7 +467,7 @@
     }
     var ilist = el('div', 'itemgrid'); mbox.appendChild(ilist);
     g.items.forEach(function (it) {
-      var row = el('div', 'item'), nm = el('div', 'nm', it[1]);
+      var row = el('div', 'item'), nm = el('div', 'nm', it[1]); row.setAttribute('data-id', it[0]);
       if (it[2]) nm.appendChild(el('small', '', it[2]));
       if (it[0] === 'bt') {
         var bb = el('button', '', '搜尋藍牙裝置'), bm = el('small', '', ''); bb.type = 'button'; bb.style.cssText = 'display:block;margin-top:6px';
@@ -481,13 +490,14 @@
         } };
         REQ[it[0]].sync();
       }
-      row.appendChild(n); ilist.appendChild(row);
+      row.appendChild(n); ilist.appendChild(row); if (painters[it[0]]) painters[it[0]]();
     });
   });
   var TOTAL = Object.keys(ST).length;
   var STEPS = [], STEP_IDS = [], CURI = 0;
   var TILES = [], SB = [];
   function updateProg() {
+    document.querySelectorAll('.miss').forEach(function (x) { var id = x.getAttribute('data-id') || x.getAttribute('data-test'); if (ST[id] && ST[id].s) x.classList.remove('miss'); });
     var done = Object.keys(ST).filter(function (k) { return ST[k].s; }).length;
     if (!STEPS.length) return;
     $('progTxt').textContent = (CURI >= 0 ? '步驟 ' + (CURI + 1) + '／' + STEPS.length + '　' : '') + '已完成 ' + done + '／' + TOTAL + ' 項';
@@ -699,8 +709,9 @@
     cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#0e8a8c';
     function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
     cv.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(last.x + 0.1, last.y); cx.stroke(); });
-    cv.addEventListener('pointermove', function (e) { if (!drawing) return; var p = pos(e); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(p.x, p.y); cx.stroke(); last = p; });
-    ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drawing = false; }); });
+    cv.addEventListener('pointermove', function (e) { if (!drawing) return; if (e.pointerType !== 'touch' && e.buttons === 0) { drawing = false; return; } var p = pos(e); cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(p.x, p.y); cx.stroke(); last = p; });
+    ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave'].forEach(function (n) { cv.addEventListener(n, function () { drawing = false; }); });
+    window.addEventListener('pointerup', function () { drawing = false; }); window.addEventListener('blur', function () { drawing = false; });
     $('padClear').addEventListener('click', function () { cx.clearRect(0, 0, cv.width, cv.height); });
   })();
   ['gesturestart', 'gesturechange'].forEach(function (n) { pad.addEventListener(n, function (e) { e.preventDefault(); padMark('pinch'); }); });
@@ -864,12 +875,19 @@
     var first = -1;
     STEP_IDS.forEach(function (ids, i) { if (first < 0 && ids && ids.some(function (id) { return miss.indexOf(id) >= 0; })) first = i; });
     var list = miss.slice(0, 10).map(function (k) { return '・' + names[k]; }).join('\n') + (miss.length > 10 ? '\n…等共 ' + miss.length + ' 項' : '');
-    return { msg: '還有 ' + miss.length + ' 項沒有檢查或填寫：\n' + list + '\n\n請補完再產生報告（用不到的項目請選「略過」）。', step: first };
+    return { msg: '還有 ' + miss.length + ' 項沒有選擇或填寫：\n' + list + '\n\n請補完再產生報告（用不到的項目請選「略過」）。已幫你切到未完成的地方，並用紅框標出。', step: first, ids: miss };
   }
   function printReport() {
     var m = checkReq(); if (m) { alert(m); go(0); return; }
     m = checkBattery(); if (m) { alert(m); go(1); return; }
-    var a = checkAll(); if (a) { alert(a.msg); if (a.step >= 0) go(a.step); return; }
+    var a = checkAll(); if (a) {
+      alert(a.msg); if (a.step >= 0) go(a.step);
+      document.querySelectorAll('.miss').forEach(function (x) { x.classList.remove('miss'); });
+      var firstEl = null;
+      a.ids.forEach(function (id) { var e = document.querySelector('[data-id="' + id + '"],[data-test="' + id + '"]'); if (e) { e.classList.add('miss'); if (!firstEl && STEP_IDS[a.step] && STEP_IDS[a.step].indexOf(id) >= 0) firstEl = e; } });
+      if (firstEl) setTimeout(function () { firstEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+      return;
+    }
     buildReport(); window.print();
   }
   $('btnPreview2').addEventListener('click', printReport);
@@ -933,8 +951,9 @@
         cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); if (!PEN.erase) rec.marked = true;
       }
       ov.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); ov.setPointerCapture(e.pointerId); seg(last, { x: last.x + 0.1, y: last.y }); });
-      ov.addEventListener('pointermove', function (e) { if (!drawing) return; var q = pos(e); seg(last, q); last = q; });
-      ['pointerup', 'pointercancel'].forEach(function (n) { ov.addEventListener(n, function () { drawing = false; }); });
+      ov.addEventListener('pointermove', function (e) { if (!drawing) return; if (e.pointerType !== 'touch' && e.buttons === 0) { drawing = false; return; } var q = pos(e); seg(last, q); last = q; });
+      ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave'].forEach(function (n) { ov.addEventListener(n, function () { drawing = false; }); });
+      window.addEventListener('pointerup', function () { drawing = false; }); window.addEventListener('blur', function () { drawing = false; });
     });
     sec.appendChild(box);
   })();
