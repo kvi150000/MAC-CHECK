@@ -249,6 +249,7 @@
   .camnote { background:#fff6d6; border:1px solid #ecd27a; border-radius:12px; padding:10px 14px; margin:0 0 12px; font-size:15px; line-height:1.7; }
   .envchk label { display:flex; gap:10px; align-items:flex-start; padding:6px 2px; font-size:16px; cursor:pointer; }
   .envchk input[type=checkbox] { width:20px; height:20px; flex:0 0 auto; margin-top:2px; accent-color:#0e8a8c; }
+  .sublab { font-weight:700; margin:14px 0 6px; color:#344054; }
   .miss { outline:3px solid #e5484d; outline-offset:-2px; border-radius:10px; background:#fff0ee !important; }
   @media print { *, *::before, *::after { box-shadow:none !important; } }
 </style>
@@ -303,7 +304,11 @@
     <div class="kbmsg" id="padInfo" style="margin-top:6px">中鍵（外接滑鼠用）、觸控點數會顯示在這裡。</div>
     <div class="row" style="margin-top:8px"><b style="font-size:14px">手繪順暢度測試</b><span class="hint" style="margin:0">用單指在下方框內畫圓或曲線，看軌跡是否順、有無斷線或跳點</span><button id="padClear">清除軌跡</button></div>
     <canvas class="draw" id="padDraw" width="900" height="260"></canvas>
+    <div class="sublab">觸控板／滑鼠 測試結果</div>
     <div class="res" data-test="trackpad"></div>
+    <div class="sublab">Touch Bar（觸控列）測試結果</div>
+    <div class="kbmsg" style="margin:0 0 6px">只有部分 2016～2020 年的 MacBook Pro 有 Touch Bar，網頁無法自動偵測，請目視確認：畫面顯示正常、沒有暗點或閃爍、手指點按與滑動都有反應、亮度正常。沒有這個硬體請選「無此功能」。</div>
+    <div class="res" data-test="touchbar"></div>
   </section>
 
   <section class="card">
@@ -376,7 +381,7 @@
   /* ---------- 狀態 ---------- */
   var ST = {};            // id -> { s: 'ok'|'bad'|'na'|'' , note: '' }
   var TESTS = [
-    { id: 'keyboard', name: '鍵盤' }, { id: 'screen', name: '螢幕壞點／色彩' }, { id: 'trackpad', name: '觸控板' },
+    { id: 'keyboard', name: '鍵盤' }, { id: 'screen', name: '螢幕壞點／色彩' }, { id: 'trackpad', name: '觸控板' }, { id: 'touchbar', name: 'Touch Bar（觸控列）' },
     { id: 'speaker', name: '喇叭' }, { id: 'mic', name: '麥克風' }, { id: 'camera', name: '鏡頭' }
   ];
   var MANUAL = [
@@ -392,6 +397,7 @@
       ['boot', '開機與進入桌面', '開機時間、有無異常聲響或畫面'],
       ['fan', '風扇與散熱', '有無異音、過熱'],
       ['siri', 'Siri', '能喚醒並回應（麥克風收音正常）'],
+      ['location', '定位', '喚醒 Siri，詢問現在位置'],
       ['autoBright', '自動調整亮度', '系統設定開啟後，遮住／照亮環境光感測器，螢幕亮度會跟著變'],
       ['lock', '帳號與鎖定', '已登出 iCloud／關閉尋找、無韌體鎖或 MDM'],
       ['usbc', 'USB-C／充電', '能否充電、鬆動'],
@@ -428,7 +434,7 @@
   var painters = {}, REQ = {};
   document.querySelectorAll('.res').forEach(function (box) {
     var id = box.getAttribute('data-test');
-    painters[id] = statusWidget(id, box, true);
+    painters[id] = statusWidget(id, box, id !== 'touchbar', '無此功能');
     var n = el('input', 'note'); n.placeholder = '備註（異常請寫明狀況）'; n.addEventListener('input', function () { ST[id].note = n.value; });
     box.appendChild(n);
   });
