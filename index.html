@@ -227,6 +227,36 @@
   .rhost #report * { image-rendering:auto; }
   #scr span { border:3px solid #fff; background:#000; color:#fff; }
   hr, .sb.sep { border-color:var(--px); }
+
+  /* ===== 像素風：可讀性修正 ===== */
+  :root { --muted:#2f3a4d; --ink:#0b1222; }
+  body { font-size:17px; line-height:1.65; color:#0b1222; }
+  .hint { font-size:15px; color:#2f3a4d; margin-bottom:14px; }
+  .kbmsg { font-size:15px; color:#2f3a4d; }
+  .item .nm small, .sb .sx small, .tile .ts, label.f, .trow label { font-size:14px; color:#2f3a4d; }
+  .sb.ok .sx small { color:#0b6b46; } .sb.bad .sx small { color:#b42318; } .sb.part .sx small { color:#8a5200; }
+  .tile .ts { font-size:14px; } .tile.ok .ts { color:#0b6b46; } .tile.bad .ts { color:#b42318; } .tile.part .ts { color:#8a5200; }
+  .item .nm { font-size:17px; font-weight:700; line-height:1.5; }
+  .item .nm small { margin-top:4px; font-weight:400; line-height:1.55; }
+  .trow .nm { font-size:17px; flex:0 0 120px; }
+  .box h3 { font-size:16px; color:#075f61; margin-bottom:10px; }
+  .box { padding:14px 18px; }
+  section.card { padding:20px 24px; }
+  section.card > h2 { font-size:20px; margin-bottom:8px; }
+  /* 列間距：只讓下緣有虛線，內容與邊框保持距離 */
+  .item, .trow, .res { border-width:0 0 2px 0 !important; border-style:solid !important; border-color:rgba(23,32,51,.28) !important; padding:14px 14px !important; gap:10px 16px; }
+  .res { border-width:2px 0 0 0 !important; }
+  .item:last-child, .trow:last-child { border-bottom-width:0 !important; }
+  .item input.note, .res input.note, .trow label input, label.f input, label.f textarea { font-size:16px; padding:10px 12px; color:#0b1222; }
+  input::placeholder, textarea::placeholder { color:#5b6678; opacity:1; }
+  .st button { font-size:15px; padding:8px 14px; }
+  button { font-size:16px; padding:9px 16px; }
+  .sb { font-size:16px; padding:10px 12px; }
+  .tile .tt { font-size:18px; } .tile { padding:16px 18px; }
+  .info .ic { font-size:14px; padding:5px 12px; } .info .ic small { font-size:12px; color:#c3cfe3; }
+  .chip, .defects label { font-size:15px; padding:5px 12px; }
+  .itemgrid { column-gap:36px; }
+  #report, #report * { letter-spacing:0; }
   @media print { *, *::before, *::after { box-shadow:none !important; } }
 </style>
 </head>
@@ -822,7 +852,26 @@
     kbLive = false; kb.classList.remove('live'); $('kbToggle').textContent = '開始測試';
     micEnd(); camEnd(); spStop(); if (scr.style.display === 'flex') scrClose();
   }
-  function printReport() { var m = checkReq(); if (m) { alert(m); go(0); return; } m = checkBattery(); if (m) { alert(m); go(1); return; } buildReport(); window.print(); }
+  function checkAll() {
+    var names = {}, optional = {};
+    TESTS.forEach(function (t) { names[t.id] = t.name; });
+    MANUAL.forEach(function (g) {
+      g.items.forEach(function (it) { names[it[0]] = it[1].replace(/^└ /, ''); });
+      (g.texts || []).forEach(function (t) { names[t.id] = t.name; if (!t.req) optional[t.id] = true; });
+    });
+    var miss = Object.keys(ST).filter(function (k) { return !ST[k].s && !optional[k]; });
+    if (!miss.length) return null;
+    var first = -1;
+    STEP_IDS.forEach(function (ids, i) { if (first < 0 && ids && ids.some(function (id) { return miss.indexOf(id) >= 0; })) first = i; });
+    var list = miss.slice(0, 10).map(function (k) { return '・' + names[k]; }).join('\n') + (miss.length > 10 ? '\n…等共 ' + miss.length + ' 項' : '');
+    return { msg: '還有 ' + miss.length + ' 項沒有檢查或填寫：\n' + list + '\n\n請補完再產生報告（用不到的項目請選「略過」）。', step: first };
+  }
+  function printReport() {
+    var m = checkReq(); if (m) { alert(m); go(0); return; }
+    m = checkBattery(); if (m) { alert(m); go(1); return; }
+    var a = checkAll(); if (a) { alert(a.msg); if (a.step >= 0) go(a.step); return; }
+    buildReport(); window.print();
+  }
   $('btnPreview2').addEventListener('click', printReport);
   ['i_model', 'i_serial', 'i_sum'].forEach(function (k) { $(k).addEventListener('input', buildReport); });
 
