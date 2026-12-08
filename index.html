@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mac 維修檢測</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   :root { --teal:#0e8a8c; --ink:#172033; --muted:#667085; --line:#e3e8ef; --bg:#f4f7f9; --card:#fff; --ok:#12805c; --bad:#c93a2b; --warn:#b26a00; }
   * { box-sizing: border-box; }
@@ -19,7 +20,7 @@
   .info .ic small { display:block; color:#9fb0c8; font-size:11px; }
   .info .ic b { font-size:14px; font-weight:700; }
   .info button.ic { cursor:pointer; }
-  .ovw .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px; }
+  .ovw .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:10px; }
   .tile { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:112px; padding:14px 16px; border-radius:14px; border:2px solid var(--line); background:#fff; text-align:left; font-size:15px; }
   .tile:hover { background:#f6fafa; border-color:#b9dcdc; }
   .tile .tn { width:26px; height:26px; border-radius:50%; background:#eef1f5; color:#667085; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
@@ -48,7 +49,7 @@
   input[type=range] { vertical-align:middle; }
   #report .marks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #report .marks figure { margin:0; border:1px solid #cfd6e0; } #report .marks img { width:100%; display:block; } #report .marks figcaption { font-size:12px; padding:2px 6px; background:#f4f7f9; }
-  @media (max-width:640px) { .ovw .tiles { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:900px) { .ovw .tiles { grid-template-columns:repeat(2,1fr); } }
   .layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:18px; padding:16px 22px 110px; }
   main { max-width:none; margin:0; padding:0; min-width:0; }
   aside#side { position:sticky; top:78px; align-self:start; max-height:calc(100vh - 170px); overflow:auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px; }
@@ -70,6 +71,14 @@
     .split > .box { margin-top:0; position:sticky; top:84px; }
     .split .faces { grid-template-columns:1fr 1fr; }
   }
+  .trow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .trow:last-child { border-bottom:0; }
+  .trow .nm { flex:0 0 110px; font-weight:700; font-size:14px; }
+  .trow .nm i { color:var(--bad); font-style:normal; margin-left:2px; }
+  .trow label { flex:1 1 220px; font-size:12px; color:var(--muted); }
+  .trow label input { display:block; width:100%; margin-top:2px; font:inherit; font-size:15px; color:var(--ink); padding:7px 10px; border:1px solid #cfd6e0; border-radius:8px; }
+  .trow label input.need { border-color:var(--bad); }
+  .trow .okmark { flex:0 0 auto; color:var(--ok); font-weight:700; font-size:13px; min-width:44px; }
   .itemgrid { display:grid; grid-template-columns:1fr; column-gap:30px; }
   @media (max-width:1000px) { .layout { grid-template-columns:1fr; padding:16px 14px 110px; } aside#side { display:none; } }
   @media (min-width:1300px) {
@@ -137,7 +146,7 @@
   .bar .pb { height:6px; background:#eef1f5; border-radius:3px; margin-top:4px; overflow:hidden; }
   .bar .pb i { display:block; height:100%; width:0; background:var(--teal); }
   /* 報告 */
-  #report { display:none; background:#fff; max-width:900px; margin:0 auto; padding:24px 28px; color:#111; }
+  #report { display:block; background:#fff; max-width:900px; margin:0 auto; padding:24px 28px; color:#111; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
   #report h1 { font-size:22px; margin:0; }
   #report .meta { color:#555; font-size:13px; margin-bottom:12px; }
   #report h2 { font-size:15px; background:#eef6f6; border-left:4px solid var(--teal); padding:4px 10px; margin:16px 0 6px; }
@@ -150,18 +159,75 @@
   #report .sign { display:flex; gap:40px; margin-top:34px; font-size:13px; }
   #report .sign div { flex:1; border-top:1px solid #333; padding-top:4px; }
   #report .foot { margin-top:14px; font-size:11px; color:#777; }
-  .rbar { max-width:900px; margin:12px auto; display:none; gap:10px; padding:0 4px; }
-  body.preview .layout, body.preview main, body.preview .bar, body.preview header.top { display:none; }
-  body.preview #report { display:block; margin-top:6px; box-shadow:0 0 0 1px var(--line); }
-  body.preview .rbar { display:flex; }
-  body.preview { background:#e9edf2; }
   @media print {
-    body, body.preview { background:#fff; }
-    main, .layout, aside, .bar, header.top, .rbar, #scr { display:none !important; }
-    #report { display:block !important; box-shadow:none !important; padding:0; max-width:none; }
+    body { background:#fff !important; }
+    header.top, aside, .bar, #scr, #overview, main > section.card:not(.final), .final > *:not(.rhost), .rtitle { display:none !important; }
+    .layout { display:block !important; padding:0 !important; }
+    main, .final { display:block !important; border:0 !important; box-shadow:0 !important; padding:0 !important; margin:0 !important; background:#fff !important; }
+    .rhost { border:0 !important; padding:0 !important; background:none !important; box-shadow:none !important; }
+    #report { display:block !important; box-shadow:none !important; border:0 !important; padding:0; max-width:none; }
     @page { size:A4; margin:14mm; }
     #report h2, #report tr { break-inside:avoid; }
   }
+
+  /* ===== 像素風格 ===== */
+  :root { --px:#172033; --bg:#d9ecdf; --line:#172033; --card:#fffdf4; }
+  *, *::before, *::after { border-radius:0 !important; }
+  body { font-family:"DotGothic16","Zpix","PingFang TC","Noto Sans TC","Microsoft JhengHei",monospace; font-size:16px; background-color:#d9ecdf; background-image:linear-gradient(rgba(23,32,51,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(23,32,51,.06) 2px,transparent 2px); background-size:16px 16px; }
+  button, input, textarea, select { font-family:inherit; }
+  header.top { border-bottom:4px solid #000; box-shadow:0 4px 0 #0e8a8c; }
+  header.top h1 { letter-spacing:.08em; }
+  header.top h1::before { content:"▣ "; color:#ffd23f; }
+  .info .ic { border:2px solid #fff; background:#0b1222; box-shadow:3px 3px 0 #000; }
+  .info .ic b { color:#7CFFB2; letter-spacing:.04em; }
+  section.card, aside#side, .box, .tile { border:3px solid var(--px); box-shadow:4px 4px 0 var(--px); }
+  .box { box-shadow:3px 3px 0 var(--px); background:#f3f9f5; }
+  section.card > h2 { letter-spacing:.06em; }
+  section.card > h2 .n, .tile .tn, .sb .sn { border:2px solid var(--px); background:#ffd23f; color:var(--px); }
+  .tile { background:#fffdf4; transition:none; }
+  .tile:hover { background:#fff3b0; border-color:var(--px); transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--px); }
+  .tile.ok { background:#c9f2d6; } .tile.bad { background:#ffd0cb; } .tile.part { background:#fff0b3; }
+  .tile.ok .tn { background:var(--ok); color:#fff; } .tile.bad .tn { background:var(--bad); color:#fff; } .tile.part .tn { background:#e7b24a; color:var(--px); }
+  .sb { border:2px solid transparent; }
+  .sb:hover { background:#fff3b0; border-color:var(--px); }
+  .sb.cur { background:#ffd23f; border-color:var(--px); }
+  .sb.ok .sn { background:var(--ok); color:#fff; } .sb.bad .sn { background:var(--bad); color:#fff; } .sb.part .sn { background:#e7b24a; color:var(--px); }
+  button { border:3px solid var(--px); background:#fff; box-shadow:3px 3px 0 var(--px); color:var(--px); }
+  button:hover { background:#fff3b0; }
+  button:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--px); }
+  button.primary { background:#0e8a8c; border-color:var(--px); color:#fff; }
+  button.primary:hover { background:#14a3a5; filter:none; }
+  button.danger { color:var(--bad); }
+  .st { border:3px solid var(--px); box-shadow:2px 2px 0 var(--px); }
+  .st button { border:0; box-shadow:none; padding:5px 12px; } .st button:active { transform:none; }
+  .st button + button { border-left:3px solid var(--px); }
+  .tools button.sel { background:#ffd23f; color:var(--px); border-color:var(--px); }
+  input, textarea, select { border:3px solid var(--px) !important; background:#fff; }
+  input:focus, textarea:focus { outline:3px solid #ffd23f; outline-offset:0; }
+  .trow label input.need, .res input.note.need { border-color:var(--bad) !important; background:#fff0ee; }
+  .item, .trow, .res { border-color:rgba(23,32,51,.35); border-style:dashed; }
+  .chip, .defects label { border:2px solid var(--px); background:#fff; }
+  .chip.done { background:#9ee7b8; } .defects label.on { background:#ffd0cb; } .defects label.on.okc { background:#c9f2d6; }
+  .meter, .bar .pb { border:2px solid var(--px); height:16px; background:#fff; }
+  .bar .pb { height:14px; margin-top:4px; }
+  .bar .pb i { background:repeating-linear-gradient(90deg,#0e8a8c 0 10px,#0a6466 10px 12px); }
+  .meter i { background:repeating-linear-gradient(90deg,#2ec4a0 0 10px,#1da385 10px 12px); }
+  .bar { border-top:4px solid var(--px); background:#fffdf4; box-shadow:0 -4px 0 #0e8a8c; }
+  .kb { border:3px solid var(--px); background:#c8d6cf; }
+  .kb .k { border:2px solid var(--px); box-shadow:0 3px 0 var(--px); background:#fff; }
+  .kb .k.hit { background:#7CFFB2; color:var(--px); border-color:var(--px); box-shadow:0 3px 0 var(--px); }
+  .kb .k.now { outline:3px solid #ff7a00; }
+  .pad, canvas.draw { border:3px dashed var(--px); background:#fff; }
+  canvas, video, img { image-rendering:pixelated; }
+  canvas.spec { border:3px solid var(--px); background:#0b1222; }
+  .face { border:3px solid var(--px); }
+  .rhost { margin-top:18px; border:3px dashed var(--px); padding:12px; background:#c8d6cf; }
+  .rtitle { font-weight:700; margin-bottom:8px; color:var(--px); letter-spacing:.06em; }
+  .rhost #report { border:3px solid var(--px); box-shadow:6px 6px 0 var(--px); }
+  .rhost #report * { image-rendering:auto; }
+  #scr span { border:3px solid #fff; background:#000; color:#fff; }
+  hr, .sb.sep { border-color:var(--px); }
+  @media print { *, *::before, *::after { box-shadow:none !important; } }
 </style>
 </head>
 <body>
@@ -177,7 +243,7 @@
 <div class="layout">
 <aside id="side"></aside>
 <main>
-  <section class="card ovw" id="overview"><h2><span class="n">☰</span>檢測總覽</h2><p class="hint">共九個區塊，點任一塊就進入檢測，也可以按「開始檢測」依序進行。顏色代表進度：綠＝完成、紅＝有異常、黃＝進行中。</p><div class="tiles" id="tiles"></div><button class="primary endbtn" id="endBtn" type="button">完成與報告 →</button></section>
+  <section class="card ovw" id="overview"><h2><span class="n">☰</span>檢測總覽</h2><p class="hint">共八個區塊，點任一塊就進入檢測，也可以按「開始檢測」依序進行。顏色代表進度：綠＝完成、紅＝有異常、黃＝進行中。</p><div class="tiles" id="tiles"></div><button class="primary endbtn" id="endBtn" type="button">完成與報告 →</button></section>
   <div id="manualSteps"></div>
 
   <section class="card">
@@ -240,16 +306,17 @@
     <div class="res" data-test="camera"></div>
   </section>
 
-  <section class="card" id="stepEnd">
+  <section class="card final" id="stepEnd">
     <h2><span class="n">·</span>完成與報告</h2>
-    <p class="hint">以下兩格選填，也可以直接產生報告。報告會自動附上這次檢測的所有結果與異常項目彙整。</p>
+    <p class="hint">機型、序號與補充說明選填，下方是報告預覽，會隨著填寫即時更新；確認沒問題按「列印／存成 PDF」。</p>
     <div class="grid2">
       <label class="f">機型（選填）<input id="i_model" placeholder="例：MacBook Air 13&quot; M2 2022"></label>
       <label class="f">序號（選填）<input id="i_serial"></label>
     </div>
     <label class="f" style="margin-top:10px">補充說明（選填）<textarea id="i_sum"></textarea></label>
-    <div class="row" style="margin-top:14px"><button class="primary" id="btnPreview2">預覽報告／存成 PDF</button></div>
     <div id="endSum" class="kbmsg"></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="btnPreview2">列印／存成 PDF</button><span class="kbmsg">在列印視窗的「目的地」選「儲存為 PDF」</span></div>
+    <div class="rhost"><div class="rtitle">▼ 報告預覽（A4）</div><div id="report"></div></div>
   </section>
 </main>
 </div>
@@ -264,8 +331,7 @@
   <button id="btnNext" class="primary">下一步 →</button>
 </div>
 
-<div class="rbar"><button id="rbBack">← 返回修改</button><button class="primary" id="rbPrint">列印／另存為 PDF</button><span style="color:#667085;font-size:13px;align-self:center">在列印視窗的「目的地」選「儲存為 PDF」</span></div>
-<div id="report"></div>
+
 
 <script>
 (function () {
@@ -290,27 +356,26 @@
       ['faceB', 'B 面（螢幕面）', '打開後看到螢幕的那面，含螢幕與邊框：刮傷、裂痕、壓傷、鍍膜脫落'],
       ['faceC', 'C 面（鍵盤面）', '鍵盤、觸控板與手托：鍵帽磨亮或缺少、觸控板與手托刮傷變形'],
       ['faceD', 'D 面（底殼／底部）', '放在桌上朝下的那面：螺絲與腳墊是否齊全或受損、底殼變形、曾拆修痕跡'] ] },
-    { g: '連接埠與無線', items: [
-      ['usbc', 'USB-C／Thunderbolt 埠', '逐一插拔、接觸是否鬆動'],
-      ['charge', '充電（MagSafe／USB-C）', '能否充電、充電頭與線材是否正常'],
-      ['audioJack', '耳機孔', ''],
-      ['otherPort', '其他埠（HDMI／SD 讀卡機，依機型）', ''],
-      ['wifi', 'Wi-Fi', '能連線、訊號正常'],
-      ['bt', '藍牙', '能搜尋並配對裝置'],
-      ['touchid', 'Touch ID／電源鍵', ''] ] },
-    { g: '系統與電池', items: [
+    { g: '系統與連接埠', texts: [
+      { id: 'battery', name: '電池', req: true, fields: [['循環次數', '例：312 次'], ['健康度（最大容量）', '例：86%']] },
+      { id: 'disk', name: '儲存空間', req: false, fields: [['剩餘幾 GB', '例：128']] } ], items: [
       ['boot', '開機與進入桌面', '開機時間、有無異常聲響或畫面'],
-      ['batCycle', '電池循環次數', '填數字，例：312 次'],
-      ['batCap', '電池最大容量', '填數字，例：86%'],
       ['fan', '風扇與散熱', '有無異音、過熱'],
       ['siri', 'Siri', '能喚醒並回應（麥克風收音正常）'],
       ['autoBright', '自動調整亮度', '系統設定開啟後，遮住／照亮環境光感測器，螢幕亮度會跟著變'],
-      ['liquid', '進液跡象', '主機板、連接器有無腐蝕或進液指示變色'],
       ['lock', '帳號與鎖定', '已登出 iCloud／關閉尋找、無韌體鎖或 MDM'],
-      ['disk', '儲存空間與 SSD 健康', '磁碟工具／系統報告查看'] ] }
+      ['usbc', 'USB-C／充電', '能否充電、鬆動'],
+      ['audioJack', '耳機孔', ''],
+      ['otherPort', '其他埠（HDMI／SD 讀卡機，依機型）', ''],
+      ['touchid', 'Touch ID／電源鍵', ''],
+      ['wifi', 'Wi-Fi', '能連線、訊號正常'],
+      ['bt', '藍牙', '能搜尋並配對裝置'] ] }
   ];
   TESTS.forEach(function (t) { ST[t.id] = { s: '', note: '' }; });
-  MANUAL.forEach(function (g) { g.items.forEach(function (i) { ST[i[0]] = { s: '', note: '' }; }); });
+  MANUAL.forEach(function (g) {
+    g.items.forEach(function (i) { ST[i[0]] = { s: '', note: '' }; });
+    (g.texts || []).forEach(function (t) { ST[t.id] = { s: '', note: '', text: true, vals: t.fields.map(function () { return ''; }) }; });
+  });
 
   function statusWidget(id, container, noSkip) {
     var wrap = el('span', 'st'), btns = {};
@@ -334,15 +399,47 @@
   var msteps = $('manualSteps');
   MANUAL.forEach(function (g) {
     var mbox = el('section', 'card'), mh = el('h2'); mh.appendChild(el('span', 'n', '·')); mh.appendChild(document.createTextNode(g.g)); mbox.appendChild(mh);
-    if (g.g === '系統與電池') {
-      mbox.appendChild(el('p', 'hint', '電池循環次數與最大容量，請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，把數字填在備註欄。'));
+    if (g.g === '系統與連接埠') {
+      mbox.appendChild(el('p', 'hint', '系統、連接埠、Wi-Fi 與藍牙都在這一頁檢測。電池循環次數與健康度請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，填在文字欄位（電池為必填）。其餘項目選「正常／異常／略過」。'));
       var bmm = el('div', 'kbmsg'); bmm.id = 'batMsg'; mbox.appendChild(bmm);
-    } else mbox.appendChild(el('p', 'hint', g.req ? '四面都必須檢查，不能略過。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常／略過」，異常請在備註寫明狀況。'));
+    } else mbox.appendChild(el('p', 'hint', g.req ? '四面請逐一檢查。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常／略過」，異常請在備註寫明狀況。'));
     msteps.appendChild(mbox);
+    if (g.texts) {
+      var tbox = el('div', 'box'); tbox.appendChild(el('h3', '', '數值記錄（只需填文字）'));
+      g.texts.forEach(function (t) {
+        var row = el('div', 'trow'), nm = el('div', 'nm', t.name); if (t.req) nm.appendChild(el('i', '', '＊')); row.appendChild(nm);
+        var okm = el('span', 'okmark', ''), inputs = [];
+        t.fields.forEach(function (f, fi) {
+          var lb = el('label', '', f[0]), inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = f[1];
+          lb.appendChild(inp); row.appendChild(lb); inputs.push(inp);
+          inp.addEventListener('input', function () {
+            var st = ST[t.id]; st.vals[fi] = inp.value;
+            var filled = st.vals.map(function (v) { return v.trim(); });
+            var ok = t.req ? filled.every(function (v) { return v; }) : filled.some(function (v) { return v; });
+            st.note = t.fields.map(function (ff, k) { return filled[k] ? ff[0] + '：' + filled[k] : ''; }).filter(function (x) { return x; }).join('；');
+            st.s = ok ? 'ok' : ''; okm.textContent = ok ? '✔ 已填' : '';
+            inputs.forEach(function (x) { x.classList.remove('need'); });
+            updateProg();
+          });
+        });
+        row.appendChild(okm); tbox.appendChild(row);
+      });
+      mbox.appendChild(tbox);
+    }
     var ilist = el('div', 'itemgrid'); mbox.appendChild(ilist);
     g.items.forEach(function (it) {
       var row = el('div', 'item'), nm = el('div', 'nm', it[1]);
       if (it[2]) nm.appendChild(el('small', '', it[2]));
+      if (it[0] === 'bt') {
+        var bb = el('button', '', '搜尋藍牙裝置'), bm = el('small', '', ''); bb.type = 'button'; bb.style.cssText = 'display:block;margin-top:6px';
+        bb.addEventListener('click', function () {
+          if (!navigator.bluetooth) { bm.textContent = '這個瀏覽器不支援藍牙搜尋（Safari 不支援，請改用 Chrome，或到系統設定的藍牙頁面確認）。'; return; }
+          bm.textContent = '請在跳出的視窗選一個附近的藍牙裝置…';
+          navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) { ENV.btDev = '搜尋到：' + (d.name || d.id); bm.textContent = '✔ 藍牙可搜尋裝置：' + (d.name || d.id); })
+            .catch(function (e) { bm.textContent = (e && e.name === 'NotFoundError') ? '已取消，或附近沒有找到藍牙裝置。' : '藍牙搜尋失敗：' + ((e && e.message) || e); });
+        });
+        nm.appendChild(bb); nm.appendChild(bm);
+      }
       row.appendChild(nm); painters[it[0]] = statusWidget(it[0], row, g.req && it[3] !== 'sub');
       if (it[3] === 'sub') { row.style.paddingLeft = '18px'; row.style.background = '#fafcfc'; }
       var n = el('input', 'note'); n.placeholder = '備註／數值'; n.addEventListener('input', function () { ST[it[0]].note = n.value; if (REQ[it[0]]) REQ[it[0]].sync(); });
@@ -365,7 +462,7 @@
     if (!STEPS.length) return;
     $('progTxt').textContent = (CURI >= 0 ? '步驟 ' + (CURI + 1) + '／' + STEPS.length + '　' : '') + '已完成 ' + done + '／' + TOTAL + ' 項';
     $('progBar').style.width = Math.round(done / TOTAL * 100) + '%';
-    if (SB.length) { SB[0].node.className = 'sb' + (CURI === -1 ? ' cur' : ''); SB[0].st.textContent = '九個區塊'; var le = SB[STEPS.length]; if (le) { le.node.className = 'sb sep' + (CURI === STEPS.length - 1 ? ' cur' : ''); le.st.textContent = '預覽與列印 PDF'; } }
+    if (SB.length) { SB[0].node.className = 'sb' + (CURI === -1 ? ' cur' : ''); SB[0].st.textContent = '八個區塊'; var le = SB[STEPS.length]; if (le) { le.node.className = 'sb sep' + (CURI === STEPS.length - 1 ? ' cur' : ''); le.st.textContent = '預覽與列印 PDF'; } }
     TILES.forEach(function (t, i) {
       var ids = STEP_IDS[i] || [], st = ids.map(function (k) { return ST[k].s; });
       var n = st.filter(function (x) { return x; }).length, bad = st.filter(function (x) { return x === 'bad'; }).length;
@@ -707,6 +804,7 @@
     html += '</table>';
     MANUAL.forEach(function (g) {
       html += '<h2>' + h(g.g) + '</h2><table class="t"><tr><th style="width:26%">項目</th><th style="width:11%;text-align:center">結果</th><th style="width:63%">備註／數值</th></tr>';
+      (g.texts || []).forEach(function (t) { var st = ST[t.id]; html += '<tr><td>' + h(t.name) + '</td><td class="s ' + (st.s === 'ok' ? 's-ok' : 's-un') + '">' + (st.s === 'ok' ? '已填' : '未填') + '</td><td>' + h(st.note) + '</td></tr>'; });
       g.items.forEach(function (i) { html += rowFor(i[1], i[0]); });
       html += '</table>';
     });
@@ -724,15 +822,23 @@
     kbLive = false; kb.classList.remove('live'); $('kbToggle').textContent = '開始測試';
     micEnd(); camEnd(); spStop(); if (scr.style.display === 'flex') scrClose();
   }
-  function openReport() { var m = checkReq(); if (m) { alert(m); go(0); return; } leaveStep(); buildReport(); document.body.classList.add('preview'); window.scrollTo(0, 0); }
-  $('btnPreview2').addEventListener('click', openReport);
+  function printReport() { var m = checkReq(); if (m) { alert(m); go(0); return; } m = checkBattery(); if (m) { alert(m); go(1); return; } buildReport(); window.print(); }
+  $('btnPreview2').addEventListener('click', printReport);
+  ['i_model', 'i_serial', 'i_sum'].forEach(function (k) { $(k).addEventListener('input', buildReport); });
 
 
   /* ---------- 連接埠頁：網路／藍牙；系統頁：快速指令；外觀頁：瑕疵標記圖 ---------- */
-  function copyText(t, msgEl) {
-    var done = function () { if (msgEl) msgEl.textContent = '已複製，請貼到「終端機」執行。'; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { prompt('請手動複製：', t); });
-    else prompt('請手動複製：', t);
+  function copyText(t, msgEl, btn) {
+    var ok = function () {
+      if (msgEl) { msgEl.style.color = '#157f3c'; msgEl.style.fontWeight = '700'; msgEl.textContent = '✔ 已複製，請打開 Mac 的「終端機」貼上並按 Enter。'; }
+      if (btn) { var o = btn.getAttribute('data-o') || btn.textContent; btn.setAttribute('data-o', o); btn.textContent = '✔ 已複製'; setTimeout(function () { btn.textContent = o; }, 1800); }
+    };
+    var fb = function () {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(ta); ta.focus(); ta.select();
+      var good = false; try { good = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+      if (good) ok(); else { if (msgEl) { msgEl.style.color = '#c93a2b'; msgEl.textContent = '瀏覽器不允許自動複製，請用下方灰色框手動選取複製。'; } }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
   }
   function netChip() {
     var c = navigator.connection || {}, on = navigator.onLine;
@@ -741,45 +847,6 @@
   }
   window.addEventListener('online', netChip); window.addEventListener('offline', netChip); netChip();
 
-  (function () {
-    var sec = $('manualSteps').children[1], box = el('div', 'box'); box.appendChild(el('h3', '', '無線測試'));
-    var r1 = el('div', 'row'), msg = el('div', 'kbmsg');
-    var bPing = el('button', 'primary', '測網路延遲（Ping）'), bBt = el('button', '', '搜尋藍牙裝置'), bCmd = el('button', '', '複製 Wi-Fi 資訊指令');
-    [bPing, bBt, bCmd].forEach(function (b) { b.type = 'button'; r1.appendChild(b); }); box.appendChild(r1); box.appendChild(msg);
-    var pingBox = el('div', 'kbmsg'), btBox = el('div', 'kbmsg'); box.appendChild(pingBox); box.appendChild(btBox);
-    msg.textContent = '網路狀態：' + (navigator.onLine ? '已連線' : '離線') + '。測完後請在下方「Wi-Fi」「藍牙」項目選結果。';
-    bPing.addEventListener('click', function () {
-      var res = [], fail = 0, n = 5, i = 0; pingBox.textContent = '測試中…';
-      (function next() {
-        if (i >= n) {
-          if (!res.length) { ENV.ping = '失敗（全部逾時）'; }
-          else { var sum = res.reduce(function (a, b) { return a + b; }, 0); ENV.ping = '平均 ' + Math.round(sum / res.length) + ' ms（最低 ' + Math.round(Math.min.apply(null, res)) + '／最高 ' + Math.round(Math.max.apply(null, res)) + '），失敗 ' + fail + '／' + n; }
-          pingBox.textContent = '網路延遲：' + ENV.ping; return;
-        }
-        var t0 = performance.now(); i++;
-        fetch('https://www.gstatic.com/generate_204?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
-          .then(function () { res.push(performance.now() - t0); }).catch(function () { fail++; }).then(next);
-      })();
-    });
-    bBt.addEventListener('click', function () {
-      if (!navigator.bluetooth) { btBox.textContent = '這個瀏覽器不支援藍牙搜尋（Safari 不支援，請改用 Chrome，或到系統設定的藍牙頁面確認）。'; return; }
-      btBox.textContent = '請在跳出的視窗選一個附近的藍牙裝置…';
-      navigator.bluetooth.requestDevice({ acceptAllDevices: true }).then(function (d) { ENV.btDev = '搜尋到：' + (d.name || d.id); btBox.textContent = '✔ 藍牙可搜尋裝置：' + (d.name || d.id); })
-        .catch(function (e) { btBox.textContent = (e && e.name === 'NotFoundError') ? '已取消，或附近沒有找到藍牙裝置。' : '藍牙搜尋失敗：' + ((e && e.message) || e); });
-    });
-    bCmd.addEventListener('click', function () { copyText('system_profiler SPAirPortDataType', msg); });
-    sec.insertBefore(box, sec.children[2]);
-  })();
-
-  (function () {
-    var sec = $('manualSteps').children[2], box = el('div', 'box'); box.appendChild(el('h3', '', '快速查詢指令（貼到 Mac 的「終端機」執行）'));
-    var r = el('div', 'row'), msg = el('div', 'kbmsg');
-    [['複製「機型與序號」指令', 'system_profiler SPHardwareDataType | grep -E "Model Name|Model Identifier|Chip|Processor Name|Memory|Serial Number"'],
-     ['複製「電池健康」指令', 'system_profiler SPPowerDataType | grep -E "Cycle Count|Condition|Maximum Capacity"']].forEach(function (c) {
-      var b = el('button', '', c[0]); b.type = 'button'; b.addEventListener('click', function () { copyText(c[1], msg); }); r.appendChild(b);
-    });
-    box.appendChild(r); box.appendChild(msg); sec.insertBefore(box, sec.children[3]);
-  })();
 
   var FACES = [['A', 'A 面 - 上蓋'], ['B', 'B 面 - 螢幕'], ['C', 'C 面 - 鍵盤與觸控板'], ['D', 'D 面 - 底殼']], FACE_CV = [], PEN = { c: '#e5484d', w: 4, erase: false };
   function drawFaceBase(k, cx, W, H, label) {
@@ -852,7 +919,7 @@
   // 手動項目的步驟：以該區塊內的項目為準
   MANUAL.forEach(function (g, gi) {
     var idx = STEPS.indexOf($('manualSteps').children[gi]);
-    STEP_IDS[idx] = g.items.map(function (it) { return it[0]; });
+    STEP_IDS[idx] = g.items.map(function (it) { return it[0]; }).concat((g.texts || []).map(function (t) { return t.id; }));
   });
   function checkReq() {
     var msg = '';
@@ -860,12 +927,15 @@
       if (!g.req || msg) return;
       g.items.forEach(function (it) {
         if (msg) return;
-        if (it[3] === 'sub') { if (ST[it[0]].s === 'bad' && !ST[it[0]].note.trim()) msg = '「確認 Logo 燈」選了異常，請填寫異常情況。'; else if (!ST[it[0]].s) msg = '「確認 Logo 燈」還沒檢查（沒有發光 Logo 的機型請選「略過」）。'; }
-        else if (!ST[it[0]].s) msg = '「' + it[1] + '」還沒檢查，外觀四面都必須選「正常」或「異常」。';
-        else if (ST[it[0]].s === 'bad' && !ST[it[0]].note.trim()) msg = '「' + it[1] + '」選了異常，請填寫異常情況。';
+        if (ST[it[0]].s === 'bad' && !ST[it[0]].note.trim()) msg = '「' + it[1].replace(/^└ /, '') + '」選了異常，請填寫異常情況。';
       });
     });
     return msg;
+  }
+  function checkBattery() {
+    if (ST.battery.s === 'ok') return '';
+    var secs = $('manualSteps').children[1]; if (secs) Array.prototype.forEach.call(secs.querySelectorAll('.trow')[0].querySelectorAll('input'), function (x) { if (!x.value.trim()) x.classList.add('need'); });
+    return '請先填寫「電池」的循環次數與健康度（兩格都要填），才能進行下一步。';
   }
   function showOverview() {
     leaveStep(); CURI = -1;
@@ -877,16 +947,16 @@
   }
   function go(i) {
     if (i < 0 || i >= STEPS.length) return;
-    if (i > CURI && CURI === 0) { var m = checkReq(); if (m) { alert(m); return; } }
+    if (i > CURI && CURI >= 0) { var m = CURI === 0 ? checkReq() : (CURI === 1 ? checkBattery() : ''); if (m) { alert(m); return; } }
     leaveStep();
     CURI = i;
     $('overview').classList.remove('cur');
     STEPS.forEach(function (sec, k) { sec.classList.toggle('cur', k === i); });
     $('btnPrev').style.visibility = i === 0 ? 'hidden' : 'visible'; $('btnHome').style.visibility = 'visible';
-    $('btnNext').textContent = i === STEPS.length - 1 ? '預覽報告 →' : '下一步 →';
+    $('btnNext').textContent = i === STEPS.length - 1 ? '列印／存成 PDF' : '下一步 →';
     if (i === STEPS.length - 1) {
       var bad = Object.keys(ST).filter(function (k) { return ST[k].s === 'bad'; }).length, un = Object.keys(ST).filter(function (k) { return !ST[k].s; }).length;
-      $('endSum').textContent = '目前：異常 ' + bad + ' 項、未檢測 ' + un + ' 項。';
+      $('endSum').textContent = '目前：異常 ' + bad + ' 項、未檢測 ' + un + ' 項。'; buildReport();
     }
     updateProg(); window.scrollTo(0, 0);
   }
@@ -907,10 +977,8 @@
   })();
   $('endBtn').addEventListener('click', function () { go(STEPS.length - 1); });
   $('btnPrev').addEventListener('click', function () { go(CURI - 1); });
-  $('btnNext').addEventListener('click', function () { if (CURI === STEPS.length - 1) openReport(); else go(CURI + 1); });
+  $('btnNext').addEventListener('click', function () { if (CURI === STEPS.length - 1) printReport(); else go(CURI + 1); });
   showOverview();
-  $('rbBack').addEventListener('click', function () { document.body.classList.remove('preview'); go(STEPS.length - 1); });
-  $('rbPrint').addEventListener('click', function () { buildReport(); window.print(); });
   $('btnReset').addEventListener('click', function () {
     if (!confirm('確定要清除所有檢測結果，重新開始？')) return;
     location.reload();
