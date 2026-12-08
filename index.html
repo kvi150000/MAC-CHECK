@@ -387,8 +387,8 @@
       ['faceC', 'C 面（鍵盤面）', '鍵盤、觸控板與手托：鍵帽磨亮或缺少、觸控板與手托刮傷變形'],
       ['faceD', 'D 面（底殼／底部）', '放在桌上朝下的那面：螺絲與腳墊是否齊全或受損、底殼變形、曾拆修痕跡'] ] },
     { g: '系統與連接埠', texts: [
-      { id: 'battery', name: '電池', req: false, fields: [['循環次數', '例：312 次'], ['健康度（最大容量）', '例：86%']] },
-      { id: 'disk', name: '儲存空間', req: false, fields: [['剩餘幾 GB', '例：128']] } ], items: [
+      { id: 'battery', name: '電池', req: true, fields: [['循環次數', '例：312 次'], ['健康度（最大容量）', '例：86%']] },
+      { id: 'disk', name: '儲存空間', req: true, fields: [['剩餘幾 GB', '例：128']] } ], items: [
       ['boot', '開機與進入桌面', '開機時間、有無異常聲響或畫面'],
       ['fan', '風扇與散熱', '有無異音、過熱'],
       ['siri', 'Siri', '能喚醒並回應（麥克風收音正常）'],
@@ -436,7 +436,7 @@
   MANUAL.forEach(function (g) {
     var mbox = el('section', 'card'), mh = el('h2'); mh.appendChild(el('span', 'n', '·')); mh.appendChild(document.createTextNode(g.g)); mbox.appendChild(mh);
     if (g.g === '系統與連接埠') {
-      mbox.appendChild(el('p', 'hint', '系統、連接埠、Wi-Fi 與藍牙都在這一頁檢測。電池循環次數與健康度請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，填在文字欄位（電池與儲存空間選填）。其餘項目選「正常／異常／無此功能」。'));
+      mbox.appendChild(el('p', 'hint', '系統、連接埠、Wi-Fi 與藍牙都在這一頁檢測。電池循環次數與健康度請到「蘋果選單 → 關於這台 Mac → 系統報告 → 電源」查看，填在文字欄位（電池與儲存空間必填，沒填完不能進入「完成與報告」）。其餘項目選「正常／異常／無此功能」。'));
       var bmm = el('div', 'kbmsg'); bmm.id = 'batMsg'; mbox.appendChild(bmm);
     } else mbox.appendChild(el('p', 'hint', g.req ? '四面請逐一檢查。選「異常」時請在備註填寫異常情況（例如：左下角有凹痕、約 2 公分刮傷）。' : '逐項檢查後，選「正常／異常」；沒有這項功能請選「無此功能」，異常請在備註寫明狀況。'));
     msteps.appendChild(mbox);
